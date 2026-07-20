@@ -29,6 +29,7 @@ struct EventViewer : ViewerWithHistory<EventViewer, Content::EventID, { ICON_FA_
     };
     std::map<Content::EventID, Cache> Cache;
     std::optional<std::pair<Content::EventID, std::optional<uint32>>> Selected;
+    std::set<Content::EventID> AlreadyDrawnEvents;
     static inline bool Invert = false;
     static inline bool InDungeonMap = false;
     static inline float PreviewProgress = 0.75f;

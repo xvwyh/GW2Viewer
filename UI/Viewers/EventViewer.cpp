@@ -31,6 +31,8 @@ std::string EventViewer::Title()
 
 void EventViewer::Draw()
 {
+    AlreadyDrawnEvents.clear();
+
     if (scoped::Child(I::GetSharedScopeID("EventViewer"), { }, ImGuiChildFlags_Borders | ImGuiChildFlags_FrameStyle | ImGuiChildFlags_AutoResizeY))
     {
         DrawHistoryButtons();
@@ -76,7 +78,9 @@ void EventViewer::Draw()
                     auto variants = event.Objectives | std::views::filter([objectiveIndex](Content::Event::Objective const& objective) { return objective.EventObjectiveIndex == objectiveIndex; });
                     auto const& objective = eventID.UID ? *std::next(variants.begin(), cache.Objectives.at(objectiveIndex).SelectedVariant) : *std::next(event.Objectives.begin(), objectiveIndex);
                     I::PushItemWidth(-FLT_MIN);
-                    Controls::Symbol("Map", objective.Map); Controls::ContentButton(G::Game.Content.GetByDataID(Content::MapDef, objective.Map), &objective.Map);
+                    Controls::Symbol("Hash", objective.Hash); I::SameLine(); Controls::Symbol("Hash (signed)", (int64 const&)objective.Hash);
+                    Controls::Symbol("Map", objective.Map); I::SameLine(); Controls::ContentButton(G::Game.Content.GetByDataID(Content::MapDef, objective.Map), &objective.Map);
+                    Controls::Symbol("Game Build", objective.GameBuild);
                     Controls::Symbol("Event UID", objective.EventUID);
                     Controls::Symbol("Event Objective Index", objective.EventObjectiveIndex);
                     Controls::SymbolEnum("Type", objective.Type, "ObjectiveType");
@@ -107,15 +111,17 @@ void EventViewer::Draw()
                 {
                     auto const& state = *std::next(event.States.begin(), cache.Event.SelectedVariant);
                     I::PushItemWidth(-FLT_MIN);
-                    Controls::Symbol("Map", state.Map); Controls::ContentButton(G::Game.Content.GetByDataID(Content::MapDef, state.Map), &state.Map);
+                    Controls::Symbol("Hash", state.Hash); I::SameLine(); Controls::Symbol("Hash (signed)", (int64 const&)state.Hash);
+                    Controls::Symbol("Map", state.Map); I::SameLine(); Controls::ContentButton(G::Game.Content.GetByDataID(Content::MapDef, state.Map), &state.Map);
+                    Controls::Symbol("Game Build", state.GameBuild);
                     Controls::Symbol("Event UID", state.UID);
                     Controls::Symbol("Level", state.Level);
                     Controls::SymbolFlags("Flags (client)", state.FlagsClient);
                     I::InputTextReadOnly("##FlagsClient", magic_enum::enum_flags_name(state.FlagsClient, '\n'), ImGuiInputTextFlags_Multiline);
                     Controls::SymbolFlags("Flags (server)", state.FlagsServer);
                     I::InputTextReadOnly("##FlagsServer", magic_enum::enum_flags_name(state.FlagsServer, '\n'), ImGuiInputTextFlags_Multiline);
-                    Controls::Symbol("AudioEffect", state.AudioEffect); Controls::ContentButton(G::Game.Content.GetByGUID(state.AudioEffect), &state.AudioEffect);
-                    Controls::Symbol("A", state.A);
+                    Controls::Symbol("AudioEffect", state.AudioEffect);
+                    Controls::Symbol("SortOrder", state.SortOrder);
 
                     Controls::SymbolText("Title", state.TitleTextID);
                     Controls::SymbolText("%str1%", state.TitleParameterTextID[0]);
@@ -137,6 +143,9 @@ void EventViewer::Draw()
 
 void EventViewer::DrawEvent(Content::EventID eventID)
 {
+    if (!AlreadyDrawnEvents.emplace(eventID).second)
+        return;
+
     using namespace Data::Text;
 
     auto& cache = Cache[eventID];
@@ -584,9 +593,22 @@ void EventViewer::DrawObjective(Content::Event::Objective const& objective, Cach
             {
                 if (!std::exchange(cacheUpdated, true))
                     params.Cache.StoreHeight();
-                if (Content::EventID const eventID { params.Objective.Map, entry.EventUID }; Content::events.contains(eventID))
-                    params.Viewer.DrawEvent(eventID);
-                else
+
+                auto found = false;
+                for (auto const& [eventID, event] : Content::events | std::views::filter([&](auto const& pair) { return pair.first.Map == params.Objective.Map && pair.first.GameBuild == params.Objective.GameBuild && pair.first.UID == entry.EventUID; }))
+                {
+                    found = true;
+                    if (!params.Viewer.AlreadyDrawnEvents.contains(eventID))
+                        params.Viewer.DrawEvent(eventID);
+                    else
+                    {
+                        I::TableNextRow();
+                        I::TableNextColumn();
+                        I::TableNextColumn();
+                        I::Text("<c=#F00>Recursive Event: UID %u\nCaused by ambiguous UIDs undiscriminated by GameBuild</c>", entry.EventUID);
+                    }
+                }
+                if (!found)
                 {
                     I::TableNextRow();
                     I::TableNextColumn();
@@ -868,7 +890,7 @@ void EventViewer::DrawObjective(Content::Event::Objective const& objective, Cach
     I::TableNextRow();
     scoped::WithID(index);
 
-    Content::EventID const eventID { objective.Map, objective.EventUID };
+    Content::EventID const eventID { objective.Hash, objective.Map, objective.GameBuild, objective.EventUID };
 
     I::TableNextColumn();
     if (variant && variantCount && *variantCount - 1)

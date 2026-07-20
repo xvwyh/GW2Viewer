@@ -11,6 +11,7 @@ import GW2Viewer.UI.Viewers.ViewerRegistry;
 import GW2Viewer.Utils.Async;
 import GW2Viewer.Utils.Encoding;
 import GW2Viewer.Utils.Scan;
+import GW2Viewer.Utils.Sort;
 import GW2Viewer.Utils.String;
 import std;
 #include "Macros.h"
@@ -40,19 +41,33 @@ struct EventListViewer : ListViewer<EventListViewer, { ICON_FA_SEAL " Events", "
     EventListViewer(uint32 id, bool newTab) : Base(id, newTab)
     {
         Table.SetShowFilterRow();
-        Table.AddColumn("ID",
+        Table.AddColumn("#",
         {
             .Width = 50,
-            .Filter = [](Content::EventID id) { return id.UID; },
-            .Sort = [](decltype(FilteredList)& data, bool invert) { std::ranges::sort(data, [invert](auto a, auto b) { return a.UID < b.UID ^ invert; }); },
+            .Filter = [](Content::EventID id) { return id.Hash; },
+            .Sort = [](decltype(FilteredList)& data, bool invert) { std::ranges::sort(data, [invert](auto a, auto b) { return a < b ^ invert; }); },
             .Draw = [](DrawContext const& context)
             {
                 auto const* currentViewer = G::UI.GetCurrentViewer<EventViewer>();
                 I::SetNextItemAllowOverlap();
-                I::Selectable(std::format("{}", context.EventID.UID).c_str(), currentViewer && currentViewer->EventID == context.EventID ? ImGuiTreeNodeFlags_Selected : 0, ImGuiSelectableFlags_SpanAllColumns);
+                I::Selectable(std::format("<c=#4>{}</c>", context.EventID.Hash).c_str(), currentViewer && currentViewer->EventID == context.EventID ? ImGuiTreeNodeFlags_Selected : 0, ImGuiSelectableFlags_SpanAllColumns);
                 if (auto const button = I::IsItemMouseClickedWith(ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonMiddle))
                     EventViewer::Open(context.EventID, { .MouseButton = button });
             },
+        });
+        Table.AddColumn("Gw2",
+        {
+            .Width = 20,
+            .Filter = [](Content::EventID id) { return id.GameBuild; },
+            .Sort = [](decltype(FilteredList)& data, bool invert) { Utils::Sort::ComplexSort(data, invert, [](Content::EventID id) { return std::make_tuple(id.GameBuild, id.Hash, id.Map, id.UID); }); },
+            .Draw = [](DrawContext const& context) { I::Text("<c=#8>%u</c>", context.EventID.GameBuild); },
+        });
+        Table.AddColumn("~UID",
+        {
+            .Width = 50,
+            .Filter = [](Content::EventID id) { return id.UID; },
+            .Sort = [](decltype(FilteredList)& data, bool invert) { Utils::Sort::ComplexSort(data, invert, [](Content::EventID id) { return std::make_tuple(id.UID, id.Hash, id.GameBuild, id.Map); }); },
+            .Draw = [](DrawContext const& context) { I::Text("<c=#8>%u</c>", context.EventID.UID); },
         });
         Table.AddColumn("Map",
         {
@@ -236,8 +251,8 @@ struct EventListViewer : ListViewer<EventListViewer, { ICON_FA_SEAL " Events", "
             ImGuiListClipper clipper;
             clipper.Begin(FilteredList.size());
             while (clipper.Step())
-                for (auto eventID : std::span(FilteredList.begin() + clipper.DisplayStart, FilteredList.begin() + clipper.DisplayEnd))
-                    if (scoped::WithID(eventID.Map << 17 | eventID.UID))
+                for (auto const& eventID : std::span(FilteredList.begin() + clipper.DisplayStart, FilteredList.begin() + clipper.DisplayEnd))
+                    if (scoped::WithID(&eventID))
                         Table.DrawRow({ .EventID = eventID });
         }
     }

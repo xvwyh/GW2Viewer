@@ -14,7 +14,9 @@ export namespace GW2Viewer::Content
 
 struct EventID
 {
+    uint64 Hash;
     uint32 Map;
+    uint32 GameBuild;
     uint32 UID;
 
     auto operator<=>(EventID const& other) const = default;
@@ -65,7 +67,9 @@ struct Event
             IgnoreEventGroupState = 0x8000, // show regardless of whether the event group event is active
         };
 
+        uint64 Hash;
         uint32 Map;
+        uint32 GameBuild;
         uint32 UID;
         uint32 TitleTextID;
         std::array<uint32, 6> TitleParameterTextID;
@@ -76,7 +80,7 @@ struct Event
         uint32 Level;
         uint32 MetaTextTextID;
         GUID AudioEffect;
-        uint32 A;
+        uint32 SortOrder;
 
         mutable Data::External::Encounter Encounter;
 
@@ -85,12 +89,14 @@ struct Event
         bool IsMetaEvent() const { return FlagsClient & ClientFlags::MetaEvent || FlagsServer & ServerFlags::MetaEvent; }
         bool IsNormalEvent() const { return !IsDungeonEvent() && !IsGroupEvent() && !IsMetaEvent(); }
 
-        auto GetIdentity() const { return std::tie(Map, UID, TitleTextID, TitleParameterTextID, DescriptionTextID, FileIconID, FlagsClient, FlagsServer, Level, MetaTextTextID, AudioEffect, A); }
+        auto GetIdentity() const { return std::tie(Hash, Map, GameBuild, UID, TitleTextID, TitleParameterTextID, DescriptionTextID, FileIconID, FlagsClient, FlagsServer, Level, MetaTextTextID, AudioEffect, SortOrder); }
         auto operator<=>(State const& other) const { return GetIdentity() <=> other.GetIdentity(); }
     };
     struct Objective
     {
+        uint64 Hash;
         uint32 Map;
+        uint32 GameBuild;
         uint32 EventUID;
         uint32 EventObjectiveIndex;
         uint32 Type;
