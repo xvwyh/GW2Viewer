@@ -9,7 +9,7 @@ import :Skeleton;
 namespace GW2Viewer::Data::Model
 {
 
-Bone::Bone(Skeleton* skeleton, std::string_view name, Bone* parent) : SceneObject(skeleton->GetScene(), name), m_skeleton(skeleton), m_parent(parent), m_token(name.substr(name.find(':') + 1))
+Bone::Bone(Skeleton* skeleton, std::string_view name, Bone* parent) : SceneObject(skeleton->GetScene(), name), m_skeleton(skeleton), m_parent(parent), m_token(name.substr(name.find_last_of(':') + 1))
 {
     UpdateBuffers();
     m_constantBuffer = G::Services::Graphics.CreateConstantBuffer(ObjectConstantBuffer { });

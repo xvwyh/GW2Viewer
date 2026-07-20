@@ -1,7 +1,6 @@
 export module GW2Viewer.Content.MapCinematic;
 import GW2Viewer.Common;
 import GW2Viewer.Common.GUID;
-import GW2Viewer.Common.Time;
 import GW2Viewer.Data.External.Types;
 import GW2Viewer.Data.Game;
 import GW2Viewer.UI.ImGui;
@@ -50,7 +49,7 @@ struct MapCinematic
             if (auto const string = G::Game.Text.Get(group.TextID).first)
                 return Utils::String::SingleLined(Utils::Encoding::ToUTF8(*string));
 
-            for (auto const& object : group.Objects.GetSpan({ Objects.data(), Objects.size() })) // Workaround for internal compiler error in msvc, should be GetSpan(Objects) otherwise
+            for (auto const& object : group.Objects.GetSpan({ Objects.data(), Objects.size() })) // Workaround for internal compiler error in MSVC, should be GetSpan(Objects) otherwise
                 if (auto const string = G::Game.Text.Get(object.TextID).first)
                     return Utils::String::SingleLined(Utils::Encoding::ToUTF8(*string));
         }

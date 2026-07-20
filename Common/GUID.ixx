@@ -67,7 +67,7 @@ struct scn::scanner<GW2Viewer::GUID> : empty_parser
         int scanned = 0;
         if constexpr (std::is_same_v<typename Context::char_type, char>)
             scanned = sscanf_s(str.c_str(), "%08lX-%04hX-%04hX-%02hhX%02hhX-%02hhX%02hhX%02hhX%02hhX%02hhX%02hhX", &guid.Data1, &guid.Data2, &guid.Data3, &guid.Data4[0], &guid.Data4[1], &guid.Data4[2], &guid.Data4[3], &guid.Data4[4], &guid.Data4[5], &guid.Data4[6], &guid.Data4[7]);
-        else if constexpr (std::is_same_v<typename Context::char_type, char>)
+        else if constexpr (std::is_same_v<typename Context::char_type, wchar_t>)
             scanned = wscanf_s(str.c_str(), L"%08lX-%04hX-%04hX-%02hhX%02hhX-%02hhX%02hhX%02hhX%02hhX%02hhX%02hhX", &guid.Data1, &guid.Data2, &guid.Data3, &guid.Data4[0], &guid.Data4[1], &guid.Data4[2], &guid.Data4[3], &guid.Data4[4], &guid.Data4[5], &guid.Data4[6], &guid.Data4[7]);
         else
             static_assert("Char type not supported");

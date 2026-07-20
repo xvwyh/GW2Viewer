@@ -29,8 +29,11 @@ bool FilteredComboBox(char const* label, T& currentValue, Range&& values, Filter
 {
     bool result = false;
 
+    static constexpr std::string_view name = "##FilteredComboBoxContents";
+    auto const id = I::GetIDWithSeed(name.data(), name.data() + name.size(), I::GetID(label));
     if (scoped::WithStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(I::GetStyle().FramePadding.x, I::GetStyle().FramePadding.x)))
     if (scoped::Combo(label, options.Formatter(currentValue).c_str(), ImGuiComboFlags_HeightLargest))
+    if (scoped::OverrideID(id))
     {
         static ImGuiTextFilter filter;
         if (I::IsWindowAppearing())

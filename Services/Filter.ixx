@@ -86,7 +86,7 @@ struct Filter
         std::optional<T> Min, Max;
         MinMaxRangeInclusive(std::optional<T> min, std::optional<T> max) : Min(min), Max(max) { }
         bool Test(CheapInput<T> input) const override { return (!Min || input >= Min) && (!Max || input <= Max); }
-        void Draw() const override { I::TextUnformatted((Min && Max ? std::format("from {} to {}", *Min, *Max) : Min ? std::format("=> {}", *Min) : Max ? std::format("<= {}", *Max) : "???").c_str()); }
+        void Draw() const override { I::TextUnformatted((Min && Max ? std::format("from {} to {}", *Min, *Max) : Min ? std::format(">= {}", *Min) : Max ? std::format("<= {}", *Max) : "???").c_str()); }
     };
     template<typename T> struct MinMaxRangeExclusive : Term<T>
     {

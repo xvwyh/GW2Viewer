@@ -36,22 +36,31 @@ struct Event
             Unk100 = 0x100,
             EVENT_MARKER_CONTEXT_REGISTERED = 0x200,
             AudioEffectAdded = 0x400,
-            Unk800 = 0x800,
+            NoCompletionAnnouncement = 0x800,
             Unk1000 = 0x1000, // something marker-related is 0.25 instead of 1.0
             IgnoreEventGroupState = 0x2000, // show regardless of whether the event group event is active
 
-            AddedFromServerFlags = DungeonEvent | GroupEvent | MapWide | MetaEvent | Unk800 | Unk1000 | IgnoreEventGroupState,
+            AddedFromServerFlags = DungeonEvent | GroupEvent | MapWide | MetaEvent | NoCompletionAnnouncement | Unk1000 | IgnoreEventGroupState,
             AddedByServerDynamically = Active | Hidden | Unk100,
             ClientsideFlags = Unk4 | UIVisible | EVENT_MARKER_CONTEXT_REGISTERED | AudioEffectAdded,
             ExcludedFlags = ClientsideFlags | Active,
         };
         enum class ServerFlags : uint32
         {
+            UnkServer1 = 0x1,
             DungeonEvent = 0x2,
+            UnkServer4 = 0x4,
             GroupEvent = 0x8,
+            UnkServer10 = 0x10,
             MapWide = 0x20,
             MetaEvent = 0x40,
-            Unk800 = 0x800,
+            UnkServer80 = 0x80,
+            UnkServer100 = 0x100,
+            UnkServer200 = 0x200,
+            UnkServer400 = 0x400,
+            NoCompletionAnnouncement = 0x800,
+            UnkServer1000 = 0x1000,
+            UnkServer2000 = 0x2000,
             Unk1000 = 0x4000, // something marker-related is 0.25 instead of 1.0
             IgnoreEventGroupState = 0x8000, // show regardless of whether the event group event is active
         };
