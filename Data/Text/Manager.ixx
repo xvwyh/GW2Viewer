@@ -14,12 +14,33 @@ import <boost/thread/shared_mutex.hpp>;
 export namespace GW2Viewer::Data::Text
 {
 
+union Variants
+{
+    static constexpr auto MaxSize = (size_t)Race::Max * (size_t)Sex::None;
+    struct RaceVoices
+    {
+        uint32 Male, Female;
+    };
+
+    struct
+    {
+        RaceVoices Asura, Charr, Human, Norn, Sylvari;
+    };
+    std::array<RaceVoices, (size_t)Race::Max> Races;
+    std::array<uint32, MaxSize> Voices;
+
+    Encryption::Status GetStatus() const;
+    boost::container::static_vector<Encryption::Status, MaxSize> GetStatuses() const;
+};
+static_assert(sizeof(Variants) == sizeof(uint32) * Variants::MaxSize);
+
 class Manager
 {
 public:
     bool IsLoaded(Language language) const { return m_languageLoaded[language]; }
     void Load(Utils::Async::ProgressBarContext& progress);
     void LoadLanguage(Language language, Utils::Async::ProgressBarContext& progress);
+    bool NeedsLanguage(Language language) const;
 
     auto GetMaxID() const { return m_maxID; }
     bool WipeCache(uint32 stringID)
@@ -82,7 +103,7 @@ private:
     uint32 m_stringsPerFile = 0;
     uint32 m_maxID = 0;
     std::unordered_map<Language, std::vector<uint32>> m_fileIDs;
-    std::unordered_map<uint32, boost::container::static_vector<uint32, (size_t)Race::Max * (size_t)Sex::None>> m_variants;
+    std::unordered_map<uint32, Variants> m_variants;
     std::unordered_map<uint32, uint32> m_voices;
 
     class StringsFile

@@ -357,32 +357,32 @@ std::string StringID::GetDisplayText(Context const& context) const
     auto [string, status] = G::Game.Text.Get(stringID);
 
     std::optional<Encryption::Status> voiceStatus;
+    std::string voiceStatusOverride;
     if (G::Config.UI.ShowVoiceDecryptionStatusInText && NameQueryTraits::Get(context.Purpose).Draw)
     {
         if (auto const variants = G::Game.Text.GetVariants(stringID))
-            voiceStatus = std::ranges::fold_left(*variants, Encryption::Status::Missing, [](Encryption::Status value, uint32 variant)
+        {
+            if (auto statuses = variants->GetStatuses(); statuses.size() == 1)
+                voiceStatus = statuses.front();
+            else
             {
-                switch (G::Game.Voice.GetStatus(variant, G::Config.Language, G::Game.Encryption.GetAssetKey(Encryption::AssetType::Voice, variant)))
-                {
-                    using enum Encryption::Status;
-                    case Missing: break;
-                    case Encrypted: return Encrypted;
-                    case Decrypted: if (value != Encrypted) return Decrypted; break;
-                    case Unencrypted: if (value != Encrypted && value != Decrypted) return Unencrypted; break;
-                }
-                return value;
-            });
+                voiceStatusOverride = "<nosel>";
+                for (auto const status : statuses)
+                    std::format_to(std::back_inserter(voiceStatusOverride), "<c=#{}>" ICON_FA_PLAY "</c>", Encryption::GetStatusColor(status));
+                voiceStatusOverride += " </nosel>";
+            }
+        }
         else if (auto const voice = G::Game.Text.GetVoice(stringID))
-            voiceStatus = G::Game.Voice.GetStatus(voice, G::Config.Language, G::Game.Encryption.GetAssetKey(Encryption::AssetType::Voice, voice));
+            voiceStatus = G::Game.Voice.GetStatus(voice);
     }
 
     // Both an optimization and to explicitly match those string constants that are referenced elsewhere
-    if (status == Encryption::Status::Encrypted && (!voiceStatus || *voiceStatus == Encryption::Status::Encrypted))
+    if (status == Encryption::Status::Encrypted && (!voiceStatus || *voiceStatus == Encryption::Status::Encrypted) && voiceStatusOverride.empty())
         return voiceStatus ? Encryption::EncryptedStatusTextVoice : Encryption::EncryptedStatusText;
 
     return std::format("{}{}{}",
         Encryption::GetStatusText(status),
-        voiceStatus ? std::format("<nosel><c=#{}>" ICON_FA_PLAY "</c> </nosel>", Encryption::GetStatusColor(*voiceStatus)) : "",
+        !voiceStatusOverride.empty() ? voiceStatusOverride : voiceStatus ? std::format("<nosel><c=#{}>" ICON_FA_PLAY "</c> </nosel>", Encryption::GetStatusColor(*voiceStatus)) : "",
         string ? *string : L"");
 }
 ordered_json StringID::Export(Context const& context, ExportOptions const& options) const

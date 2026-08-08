@@ -131,7 +131,7 @@ struct StringListViewer : ListViewer<StringListViewer, { ICON_FA_TEXT " Strings"
                 Utils::Sort::ComplexSort(data, invert, [](uint32 id) -> uint32
                 {
                     if (auto const variants = G::Game.Text.GetVariants(id))
-                        return variants->front();
+                        return variants->Voices.front();
                     if (auto const voice = G::Game.Text.GetVoice(id))
                         return voice;
                     return { };

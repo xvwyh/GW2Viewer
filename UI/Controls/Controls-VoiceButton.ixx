@@ -22,7 +22,7 @@ struct VoiceButtonOptions
 Data::Encryption::Status VoiceButton(uint32 voiceID, VoiceButtonOptions const& options = { })
 {
     scoped::WithID(voiceID);
-    auto const status = G::Game.Voice.GetStatus(voiceID, G::Config.Language, G::Game.Encryption.GetAssetKey(Data::Encryption::AssetType::Voice, voiceID));
+    auto const status = G::Game.Voice.GetStatus(voiceID);
     static constexpr char const* VARIANT_NAMES[] { "Asura Male", "Asura Female", "Charr Male", "Charr Female", "Human Male", "Human Female", "Norn Male", "Norn Female", "Sylvari Male", "Sylvari Female" };
     auto const text = std::vformat(options.MenuItem ? "<c=#{}>{}{} ({})</c>##Play" : "<c=#{}>{}{}</c>##Play", std::make_format_args(
         GetStatusColor(status),
@@ -47,20 +47,12 @@ std::optional<Data::Encryption::Status> TextVoiceButton(uint32 textID, VoiceButt
     scoped::WithID(textID);
     if (auto const variants = G::Game.Text.GetVariants(textID))
     {
-        auto const status = std::ranges::fold_left(*variants, Data::Encryption::Status::Missing, [](Data::Encryption::Status value, uint32 variant)
-        {
-            switch (G::Game.Voice.GetStatus(variant, G::Config.Language, G::Game.Encryption.GetAssetKey(Data::Encryption::AssetType::Voice, variant)))
-            {
-                using enum Data::Encryption::Status;
-                case Missing: break;
-                case Encrypted: return Encrypted;
-                case Decrypted: if (value != Encrypted) return Decrypted; break;
-                case Unencrypted: if (value != Encrypted && value != Decrypted) return Unencrypted; break;
-            }
-            return value;
-        });
+        std::string text;
+        for (auto const status : variants->GetStatuses())
+            std::format_to(std::back_inserter(text), "<c=#{}>{}</c>", GetStatusColor(status), GetVoiceStatusText(status));
 
-        auto const text = std::format("<c=#{}>{}Variant " ICON_FA_CHEVRON_DOWN "</c>##PlayVariant", GetStatusColor(status), GetVoiceStatusText(status));
+        auto const status = variants->GetStatus();
+        std::format_to(std::back_inserter(text), "<c=#{}>Variant " ICON_FA_CHEVRON_DOWN "</c>##PlayVariant", GetStatusColor(status));
         if (options.MenuItem)
             I::MenuItem(text.c_str());
         else if (options.Selectable)
@@ -70,7 +62,7 @@ std::optional<Data::Encryption::Status> TextVoiceButton(uint32 textID, VoiceButt
 
         if (scoped::PopupContextItem(nullptr, ImGuiPopupFlags_MouseButtonLeft))
         {
-            for (auto const& [index, variant] : *variants | std::views::enumerate)
+            for (auto const& [index, variant] : variants->Voices | std::views::enumerate)
             {
                 VoiceButtonOptions menuItemOptions = options;
                 menuItemOptions.MenuItem = true;

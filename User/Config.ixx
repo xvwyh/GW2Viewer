@@ -41,6 +41,19 @@ struct Config
     struct UI
     {
         bool ShowVoiceDecryptionStatusInText = false;
+        enum class TextVariantVoiceDecryptionStatusConsolidations
+        {
+            Best,
+            Worst,
+            Separate,
+            All,
+        } TextVariantVoiceDecryptionStatusConsolidation = TextVariantVoiceDecryptionStatusConsolidations::Best;
+        enum class TextVariantVoiceDecryptionStatusMissingStrategies
+        {
+            Missing,
+            KeyAvailability,
+            AllLanguages,
+        } TextVariantVoiceDecryptionStatusMissingStrategy = TextVariantVoiceDecryptionStatusMissingStrategies::Missing;
 
         struct Controls
         {
@@ -129,6 +142,8 @@ struct Config
 
         NLOHMANN_DEFINE_TYPE_ORDERED_INTRUSIVE_WITH_DEFAULT(UI
             , ShowVoiceDecryptionStatusInText
+            , TextVariantVoiceDecryptionStatusConsolidation
+            , TextVariantVoiceDecryptionStatusMissingStrategy
 
             , Controls
             , Viewers

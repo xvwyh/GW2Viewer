@@ -39,7 +39,7 @@ bool Manager::PlayVoice(uint32 voiceID, PlayOptions const& options)
         std::vector<byte> encrypted;
         if (system->createSound((char const*)data.data(), FMOD_OPENMEMORY, &info, &sound) != FMOD_OK)
         {
-            auto const key = G::Game.Encryption.GetAssetKey(Data::Encryption::AssetType::Voice, voiceID);
+            auto const key = G::Game.Encryption.GetAssetKey(Encryption::AssetType::Voice, voiceID);
             if (!key)
                 return false;
 

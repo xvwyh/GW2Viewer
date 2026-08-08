@@ -135,7 +135,7 @@ struct StartupLoading
                 .Description = std::format("Loading {} text", language),
                 .Requires = { Text },
                 .Provides = { TextLanguage },
-                .Condition = [language] { return G::Config.Language == language; },
+                .Condition = [language] { return G::Game.Text.NeedsLanguage(language); },
                 .Handler = [language](ProgressBarContext& progress)
                 {
                     G::Game.Text.LoadLanguage(language, progress);
