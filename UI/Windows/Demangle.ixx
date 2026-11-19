@@ -1,11 +1,13 @@
 export module GW2Viewer.UI.Windows.Demangle;
 import GW2Viewer.Common;
 import GW2Viewer.Common.Hash;
+import GW2Viewer.Common.Time;
 import GW2Viewer.Data.Content;
 import GW2Viewer.Data.Content.Mangling;
 import GW2Viewer.Data.Game;
 import GW2Viewer.UI.Controls;
 import GW2Viewer.UI.ImGui;
+import GW2Viewer.UI.Notifications;
 import GW2Viewer.UI.Windows.Window;
 import GW2Viewer.User.Config;
 import GW2Viewer.Utils.Async;
@@ -35,9 +37,19 @@ struct Demangle : Window
     std::unordered_set<Data::Content::ContentNamespace const*> BruteforceRecursiveProcessed;
     Data::Content::ContentNamespace const* BruteforceRecursiveSkipTo = nullptr;
     bool BruteforceDictionaryTryNamespaceNames = false;
+    bool BruteforceDictionaryTryLowercase = false;
+
+    using NamespaceResultType = decltype(NamespaceResults)::value_type;
+    using ContentResultType = decltype(ContentResults)::value_type;
+    using UnionResultType = std::variant<NamespaceResultType, ContentResultType>;
+    struct ActionApply { UnionResultType const Result; std::wstring OldName; std::vector<UnionResultType> RemovedResults; };
+    struct ActionRemove { UnionResultType const Result; };
+    using Action = std::variant<ActionApply, ActionRemove>;
+    std::stack<Action> HistoryUndo, HistoryRedo;
 
     std::mutex UILock;
     std::wstring BruteforceUIPrefix;
+    std::wstring BruteforceUISuffix;
     Data::Content::ContentNamespace const* BruteforceUIRecursiveBase = nullptr;
     bool BruteforceUIStart = false;
 
@@ -95,9 +107,9 @@ struct Demangle : Window
             name = name.substr(0, pos);
         }
     }
-    void Bruteforce(std::wstring_view prefix, Data::Content::ContentNamespace const* recursiveBase, uint32 words)
+    void Bruteforce(std::wstring_view prefix, std::wstring_view suffix, Data::Content::ContentNamespace const* recursiveBase, uint32 words)
     {
-        Async.Run([this, nonRecursivePrefix = std::wstring(prefix), recursiveBase, words, objects = BruteforceObjects, namespaces = BruteforceNamespaces, recursively = BruteforceRecursively](Utils::Async::Context context)
+        Async.Run([this, nonRecursivePrefix = std::wstring(prefix), suffix = std::wstring(suffix), recursiveBase, words, objects = BruteforceObjects, namespaces = BruteforceNamespaces, recursively = BruteforceRecursively](Utils::Async::Context context)
         {
             context->SetIndeterminate();
             {
@@ -115,6 +127,14 @@ struct Demangle : Window
             if (BruteforceDictionaryTryNamespaceNames)
                 uniqueDictionary.insert_range(G::Config.ContentNamespaceNames | std::views::values);
             uniqueDictionary.erase(L"");
+            if (BruteforceDictionaryTryLowercase)
+            {
+                for (auto copy = std::vector { std::from_range, uniqueDictionary }; auto& word : copy)
+                {
+                    word.front() = std::tolower(word.front());
+                    uniqueDictionary.emplace(std::move(word));
+                }
+            }
 
             std::vector dictionary { std::from_range, uniqueDictionary };
 
@@ -132,7 +152,7 @@ struct Demangle : Window
             }();
             */
 
-            auto process = [this, &dictionary, objects, namespaces](Utils::Async::Context context, std::span<wchar_t> name, uint32 depth, std::span<wchar_t> mangledBuffer, Hasher& hasher, auto& generate_combinations) -> void
+            auto process = [this, &suffix, &dictionary, objects, namespaces](Utils::Async::Context context, std::span<wchar_t> name, uint32 depth, std::span<wchar_t> mangledBuffer, Hasher& hasher, auto& generate_combinations) -> void
             {
                 if (!depth)
                 {
@@ -163,18 +183,23 @@ struct Demangle : Window
                     auto const begin = name.begin();
                     auto end = name.end();
                     auto wordEnd = end + word.copy(&*end, 4096);
+                    auto const suffixSize = suffix.size();
+                    if (suffixSize) suffix.copy(&*wordEnd, 4096);
                     // PrefixWord
-                    generate_combinations(context, { begin, wordEnd }, depth - 1, mangledBuffer, hasher, generate_combinations);
+                    generate_combinations(context, { begin, wordEnd + suffixSize }, depth - 1, mangledBuffer, hasher, generate_combinations);
                     // PrefixWords
                     *wordEnd++ = L's';
-                    generate_combinations(context, { begin, wordEnd }, depth - 1, mangledBuffer, hasher, generate_combinations);
+                    if (suffixSize) suffix.copy(&*wordEnd, 4096);
+                    generate_combinations(context, { begin, wordEnd + suffixSize }, depth - 1, mangledBuffer, hasher, generate_combinations);
                     // Prefix Word
                     *end++ = L' ';
                     wordEnd = end + word.copy(&*end, 4096);
-                    generate_combinations(context, { begin, wordEnd }, depth - 1, mangledBuffer, hasher, generate_combinations);
+                    if (suffixSize) suffix.copy(&*wordEnd, 4096);
+                    generate_combinations(context, { begin, wordEnd + suffixSize }, depth - 1, mangledBuffer, hasher, generate_combinations);
                     // Prefix Words
                     *wordEnd++ = L's';
-                    generate_combinations(context, { begin, wordEnd }, depth - 1, mangledBuffer, hasher, generate_combinations);
+                    if (suffixSize) suffix.copy(&*wordEnd, 4096);
+                    generate_combinations(context, { begin, wordEnd + suffixSize }, depth - 1, mangledBuffer, hasher, generate_combinations);
                 }
             };
 
@@ -238,6 +263,7 @@ struct Demangle : Window
                     std::scoped_lock _(UILock);
                     ResultsPrefix = prefix; // TODO: Store alongside results
                     BruteforceUIPrefix = prefix;
+                    BruteforceUISuffix = suffix;
                 }
                 std::for_each(std::execution::par_unseq, dictionary.begin(), dictionary.end(), [context, &process, prefix, words](std::wstring const& word) mutable
                 {
@@ -295,7 +321,7 @@ struct Demangle : Window
             {
                 static std::string names;
                 I::SetNextItemWidth(-FLT_MIN);
-                if (I::InputTextMultiline("##Names", &names, { -FLT_MIN, 100 }))
+                if (I::InputTextMultiline("##Names", &names, { -FLT_MIN, 120 + I::GetFrameHeight() }))
                     for (auto const& name : std::views::split(names, '\n'))
                         MatchRecursively(Utils::Encoding::FromUTF8(std::string(std::from_range, name) + "."));
             }
@@ -322,7 +348,7 @@ struct Demangle : Window
                 {
                     I::TableNextColumn();
                     I::SetNextItemWidth(-FLT_MIN);
-                    if (I::InputTextMultiline("##Dictionary", &dictionary, { -FLT_MIN, 100 }))
+                    if (I::InputTextMultiline("##Dictionary", &dictionary, { -FLT_MIN, 120 }))
                         updateDictionary(Utils::Encoding::FromUTF8(dictionary));
 
                     I::TableNextColumn();
@@ -357,22 +383,33 @@ struct Demangle : Window
                     }
                     I::Checkbox("Try Assigned Names", &BruteforceDictionaryTryNamespaceNames);
                     I::SetItemTooltip("Add all already assigned namespace names to the bruteforce dictionary.\nBest used with word count of 1.");
+                    I::Checkbox("Try Lowercase", &BruteforceDictionaryTryLowercase);
+                    I::SetItemTooltip("Duplicate all dictionary words with all lowercase letters.\nDoubles the time it takes to bruteforce.");
                 }
 
-                static std::string prefix;
+                static std::string prefix, suffix;
                 if (!BruteforceUIPrefix.empty())
                 {
                     prefix = Utils::Encoding::ToUTF8(BruteforceUIPrefix);
                     BruteforceUIPrefix.clear();
                 }
-                I::SetNextItemWidth(-200);
-                I::InputText("##Prefix", &prefix);
+                if (!BruteforceUISuffix.empty())
+                {
+                    suffix = Utils::Encoding::ToUTF8(BruteforceUISuffix);
+                    BruteforceUISuffix.clear();
+                }
+                I::SetNextItemWidth(-280);
+                I::InputTextWithHint("##Prefix", "Starting.Path. / Prefix", &prefix);
                 Controls::AsyncProgressBar(Async);
                 I::SameLine();
 
                 static int words = 2;
                 I::SetNextItemWidth(70);
                 I::DragInt("##Words", &words, 0.02f, 1, 100, "Words: %u");
+                I::SameLine();
+
+                I::SetNextItemWidth(70);
+                I::InputTextWithHint("##Suffix", "Suffix", &suffix);
                 I::SameLine();
 
                 I::CheckboxButton(ICON_FA_FILE, BruteforceObjects, "Bruteforce Content Object Names", I::GetFrameHeight());
@@ -393,7 +430,7 @@ struct Demangle : Window
                     bool const old = BruteforceRecursively;
                     if (BruteforceUIRecursiveBase)
                         BruteforceRecursively = true;
-                    Bruteforce(Utils::Encoding::FromUTF8(prefix), BruteforceUIRecursiveBase, words);
+                    Bruteforce(Utils::Encoding::FromUTF8(prefix), Utils::Encoding::FromUTF8(suffix), BruteforceUIRecursiveBase, words);
                     if (BruteforceUIRecursiveBase)
                         BruteforceRecursively = old;
                 }
@@ -403,16 +440,135 @@ struct Demangle : Window
         }
 
         std::scoped_lock ___(Lock);
+        static auto processAction = Utils::Visitor::Overloaded
+        {
+            [this](ActionApply& action, bool undo)
+            {
+                auto [dest, name] = std::visit(Utils::Visitor::Overloaded
+                {
+                    [&](NamespaceResultType const& result) { return std::make_tuple(&G::Config.ContentNamespaceNames[result.first->GetFullName()], &result.second); },
+                    [&](ContentResultType const& result) { return std::make_tuple(&G::Config.ContentObjectNames[*result.first->GetGUID()], &result.second); },
+                }, action.Result);
+
+                if (undo)
+                {
+                    if (*dest != *name)
+                        return G::Notifications.AddTimed(5s, { .Type = Notification::Types::Error, .Text = "Undo failed: stored name no longer matches the name that was assigned by last action." }), false;
+
+                    // Restore assigned name
+                    *dest = std::exchange(action.OldName, L"");
+
+                    // Restore all removed results for matching namespace/content
+                    for (auto const& removedResult : action.RemovedResults)
+                    {
+                        std::visit(Utils::Visitor::Overloaded
+                        {
+                            [&](NamespaceResultType const& result) { NamespaceResults.emplace(result); },
+                            [&](ContentResultType const& result) { ContentResults.emplace(result); },
+                        }, removedResult);
+                    }
+                    action.RemovedResults.clear();
+                }
+                else
+                {
+                    // Replace name, remembering what it was prior to replacement
+                    action.OldName = std::exchange(*dest, *name);
+
+                    std::visit(Utils::Visitor::Overloaded
+                    {
+                        [&](NamespaceResultType const& result)
+                        {
+                            // Remove all other results for this namespace
+                            while (true)
+                            {
+                                if (auto itr = std::ranges::find(NamespaceResults, result.first, &NamespaceResultType::first); itr != NamespaceResults.end())
+                                {
+                                    action.RemovedResults.emplace_back(*itr);
+                                    NamespaceResults.erase(itr);
+                                }
+                                else
+                                    break;
+                            }
+
+                            // Bruteforce this namespace next
+                            BruteforceRecursiveQueue.emplace_back(result.first);
+                        },
+                        [&](ContentResultType const& result)
+                        {
+                            // Remove all other results for this content
+                            while (true)
+                            {
+                                if (auto itr = std::ranges::find(ContentResults, result.first, &ContentResultType::first); itr != ContentResults.end())
+                                {
+                                    action.RemovedResults.emplace_back(*itr);
+                                    ContentResults.erase(itr);
+                                }
+                                else
+                                    break;
+                            }
+                        },
+                    }, action.Result);
+                }
+                return true;
+            },
+            [this](ActionRemove& action, bool undo)
+            {
+                std::visit(Utils::Visitor::Overloaded
+                {
+                    [&](NamespaceResultType const& result)
+                    {
+                        if (undo)
+                            NamespaceResults.emplace(result);
+                        else if (auto const itr = std::ranges::find(NamespaceResults, result); itr != NamespaceResults.end())
+                            NamespaceResults.erase(itr);
+                    },
+                    [&](ContentResultType const& result)
+                    {
+                        if (undo)
+                            ContentResults.emplace(result);
+                        else if (auto const itr = std::ranges::find(ContentResults, result); itr != ContentResults.end())
+                            ContentResults.erase(itr);
+                    },
+                }, action.Result);
+                return true;
+            },
+        };
         bool apply = false;
-        if (I::Button("Apply"))
+        if (I::Button("<c=#0F0>" ICON_FA_CHECK " Apply</c>"))
             apply = true;
         I::SameLine();
-        if (I::Button("Clear"))
+        if (I::Button("<c=#F00>" ICON_FA_XMARK " Clear</c>"))
         {
+            while (!HistoryRedo.empty())
+                HistoryRedo.pop();
+            for (auto& result : ContentResults | std::views::reverse)
+                HistoryUndo.emplace(ActionRemove { std::move(result) });
+            for (auto& result : NamespaceResults | std::views::reverse)
+                HistoryUndo.emplace(ActionRemove { std::move(result) });
             NamespaceResults.clear();
             ContentResults.clear();
         }
+        I::SameLine(0, 20);
+        if (scoped::Disabled(HistoryUndo.empty()))
+        if (I::Button(ICON_FA_ARROW_ROTATE_LEFT " Undo"))
+        {
+            if (std::visit(std::bind_back(processAction, true), HistoryUndo.top()))
+            {
+                HistoryRedo.emplace(std::move(HistoryUndo.top()));
+                HistoryUndo.pop();
+            }
+        }
         I::SameLine();
+        if (scoped::Disabled(HistoryRedo.empty()))
+        if (I::Button(ICON_FA_ARROW_ROTATE_RIGHT " Redo"))
+        {
+            if (std::visit(std::bind_back(processAction, false), HistoryRedo.top()))
+            {
+                HistoryUndo.emplace(std::move(HistoryRedo.top()));
+                HistoryRedo.pop();
+            }
+        }
+        I::SameLine(0, 20);
         static bool onlyUnnamed = true;
         I::Checkbox("Only Unnamed", &onlyUnnamed);
         if (scoped::WithStyleVar(ImGuiStyleVar_CellPadding, ImVec2()))
@@ -449,15 +605,15 @@ struct Demangle : Window
             };
             std::erase_if(NamespaceResults, [](auto const& pair) { return filter(pair.first, pair.second); });
             std::erase_if(ContentResults, [](auto const& pair) { return filter(pair.first, pair.second); });
-            std::optional<decltype(NamespaceResults)::value_type> eraseNamespace;
-            std::optional<decltype(ContentResults)::value_type> eraseObject;
             ImGuiListClipper clipper;
             clipper.Begin(NamespaceResults.size() + ContentResults.size(), I::GetFrameHeight());
+            std::vector<Action> actions;
             while (clipper.Step())
             {
                 int drawn = 0;
-                for (auto const& [ns, name] : NamespaceResults | std::views::drop(clipper.DisplayStart) | std::views::take(clipper.DisplayEnd - clipper.DisplayStart))
+                for (auto const& result : NamespaceResults | std::views::drop(clipper.DisplayStart) | std::views::take(clipper.DisplayEnd - clipper.DisplayStart))
                 {
+                    auto const& [ns, name] = result;
                     if (filter(ns, name))
                         continue;
 
@@ -466,13 +622,10 @@ struct Demangle : Window
 
                     I::TableNextColumn();
                     if (I::Button("<c=#0F0>" ICON_FA_CHECK "</c>") || apply)
-                    {
-                        G::Config.ContentNamespaceNames[ns->GetFullName()] = name;
-                        BruteforceRecursiveQueue.emplace_back(ns);
-                    }
+                        actions.emplace_back(ActionApply { result });
                     I::SameLine(0, 0);
                     if (I::Button("<c=#F00>" ICON_FA_XMARK "</c>"))
-                        eraseNamespace.emplace(ns, name);
+                        actions.emplace_back(ActionRemove { result });
 
                     I::TableNextColumn();
                     I::SetNextItemWidth(-FLT_MIN);
@@ -483,8 +636,9 @@ struct Demangle : Window
                     Controls::ContentNamespaceButton(ns, ns);
                     ++drawn;
                 }
-                for (auto const& [object, name] : ContentResults | std::views::drop(std::max(0, clipper.DisplayStart - (int)NamespaceResults.size())) | std::views::take(clipper.DisplayEnd - clipper.DisplayStart - drawn))
+                for (auto const& result : ContentResults | std::views::drop(std::max(0, clipper.DisplayStart - (int)NamespaceResults.size())) | std::views::take(clipper.DisplayEnd - clipper.DisplayStart - drawn))
                 {
+                    auto const& [object, name] = result;
                     if (filter(object, name))
                         continue;
 
@@ -493,10 +647,10 @@ struct Demangle : Window
 
                     I::TableNextColumn();
                     if (I::Button("<c=#0F0>" ICON_FA_CHECK "</c>") || apply)
-                        G::Config.ContentObjectNames[*object->GetGUID()] = name;
+                        actions.emplace_back(ActionApply { result });
                     I::SameLine(0, 0);
                     if (I::Button("<c=#F00>" ICON_FA_XMARK "</c>"))
-                        eraseObject.emplace(object, name);
+                        actions.emplace_back(ActionRemove { result });
 
                     I::TableNextColumn();
                     I::SetNextItemWidth(-FLT_MIN);
@@ -506,10 +660,15 @@ struct Demangle : Window
                     Controls::ContentButton(object, object);
                 }
             }
-            if (eraseNamespace)
-                NamespaceResults.erase(std::ranges::find(NamespaceResults, *eraseNamespace));
-            if (eraseObject)
-                ContentResults.erase(std::ranges::find(ContentResults, *eraseObject));
+            for (auto& action : actions)
+            {
+                if (std::visit(std::bind_back(processAction, false), action))
+                {
+                    while (!HistoryRedo.empty())
+                        HistoryRedo.pop();
+                    HistoryUndo.emplace(std::move(action));
+                }
+            }
         }
     }
 };
