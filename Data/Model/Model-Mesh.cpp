@@ -151,7 +151,8 @@ void Mesh::Debug()
                                 case DXGI_FORMAT_R11G11B10_FLOAT: inputs(DirectX::PackedVector::XMLoadFloat3PK((DirectX::PackedVector::XMFLOAT3PK*)p), 3); p += 4; break;
                                 case DXGI_FORMAT_R8G8B8A8_UINT: inputs(DirectX::PackedVector::XMLoadUByte4((DirectX::PackedVector::XMUBYTE4*)p), 4, "%.0f"); p += sizeof(byte) * 4; break;
                                 case DXGI_FORMAT_R8G8B8A8_UNORM: inputs(DirectX::PackedVector::XMLoadUByteN4((DirectX::PackedVector::XMUBYTEN4*)p), 4); p += sizeof(byte) * 4; break;
-                                default: I::TextUnformatted(std::format("<c=#F00>Unhandled format {}</c>", element.Format).c_str()); break;
+                                case DXGI_FORMAT_B8G8R8A8_UNORM: inputs(DirectX::XMVectorSwizzle<DirectX::XM_SWIZZLE_Z, DirectX::XM_SWIZZLE_Y, DirectX::XM_SWIZZLE_X, DirectX::XM_SWIZZLE_W>(DirectX::PackedVector::XMLoadUByteN4((DirectX::PackedVector::XMUBYTEN4*)p)), 4); p += sizeof(byte) * 4; break;
+                                default: I::TextUnformatted(std::format("<c=#F00>Unhandled format {}</c>", (uint32)element.Format).c_str()); break;
                             }
                         }
                     }
@@ -251,14 +252,14 @@ FVFInfo const* BuildLayout(FVFFlags fvfMask)
     if (fvfMask & FVFFlags::BlendWeight)    add("BLENDWEIGHT", 0, DXGI_FORMAT_R8G8B8A8_UNORM, &info.Offset.BlendWeights);
     if (fvfMask & FVFFlags::BlendIndices)   add("BLENDINDICES", 0, DXGI_FORMAT_R8G8B8A8_UINT, &info.Offset.BlendIndices);
     if (fvfMask & FVFFlags::Normal)         add("NORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, &info.Offset.Normal);
-    if (fvfMask & FVFFlags::Color)          add("COLOR", 0, DXGI_FORMAT_R8G8B8A8_UNORM, &info.Offset.Color);
+    if (fvfMask & FVFFlags::Color)          add("COLOR", 0, DXGI_FORMAT_B8G8R8A8_UNORM, &info.Offset.Color);
     if (fvfMask & FVFFlags::Tangent)        add("TANGENT", 0, DXGI_FORMAT_R32G32B32_FLOAT, &info.Offset.Tangent);
     if (fvfMask & FVFFlags::Binormal)       add("BINORMAL", 0, DXGI_FORMAT_R32G32B32_FLOAT, &info.Offset.Bitangent);
     if (fvfMask & FVFFlags::TangentFrame)
     {
-        add("NORMAL", 0, DXGI_FORMAT_R8G8B8A8_UNORM, &info.Offset.NormalCompressed);
-        add("TANGENT", 0, DXGI_FORMAT_R8G8B8A8_UNORM, &info.Offset.TangentCompressed);
-        add("BINORMAL", 0, DXGI_FORMAT_R8G8B8A8_UNORM, &info.Offset.BitangentCompressed);
+        add("NORMAL", 0, DXGI_FORMAT_B8G8R8A8_UNORM, &info.Offset.NormalCompressed);
+        add("TANGENT", 0, DXGI_FORMAT_B8G8R8A8_UNORM, &info.Offset.TangentCompressed);
+        add("BINORMAL", 0, DXGI_FORMAT_B8G8R8A8_UNORM, &info.Offset.BitangentCompressed);
     }
 
     uint32 texCoordIndex = 0;
@@ -302,19 +303,19 @@ void Mesh::LoadMesh(uint32 fvf, uint32 vertexCount, byte const* vertices, uint32
         if (m_fvf->Offset.BlendIndices >= 0)
             vertex.BlendIndices = *(std::array<byte, 4>*)&vertices[m_fvf->Offset.BlendIndices];
         if (m_fvf->Offset.Normal >= 0)
-            vertex.Normal = *(Vector3*)&vertices[m_fvf->Offset.Normal];
+            vertex.Normal = (*(Vector3*)&vertices[m_fvf->Offset.Normal] + Vector3::One) * 0.5f;
         else if (m_fvf->Offset.NormalCompressed >= 0)
-            vertex.Normal = DirectX::PackedVector::XMLoadUByteN4((DirectX::PackedVector::XMUBYTEN4*)&vertices[m_fvf->Offset.NormalCompressed]);
+            vertex.Normal = DirectX::XMVectorSwizzle<DirectX::XM_SWIZZLE_Z, DirectX::XM_SWIZZLE_Y, DirectX::XM_SWIZZLE_X, DirectX::XM_SWIZZLE_W>(DirectX::PackedVector::XMLoadUByteN4((DirectX::PackedVector::XMUBYTEN4*)&vertices[m_fvf->Offset.NormalCompressed]));
         if (m_fvf->Offset.Tangent >= 0)
-            vertex.Tangent = *(Vector3*)&vertices[m_fvf->Offset.Tangent];
+            vertex.Tangent = (*(Vector3*)&vertices[m_fvf->Offset.Tangent] + Vector3::One) * 0.5f;
         else if (m_fvf->Offset.TangentCompressed >= 0)
-            vertex.Tangent = DirectX::PackedVector::XMLoadUByteN4((DirectX::PackedVector::XMUBYTEN4*)&vertices[m_fvf->Offset.TangentCompressed]);
+            vertex.Tangent = DirectX::XMVectorSwizzle<DirectX::XM_SWIZZLE_Z, DirectX::XM_SWIZZLE_Y, DirectX::XM_SWIZZLE_X, DirectX::XM_SWIZZLE_W>(DirectX::PackedVector::XMLoadUByteN4((DirectX::PackedVector::XMUBYTEN4*)&vertices[m_fvf->Offset.TangentCompressed]));
         if (m_fvf->Offset.Bitangent >= 0)
-            vertex.Bitangent = *(Vector3*)&vertices[m_fvf->Offset.Bitangent];
+            vertex.Bitangent = (*(Vector3*)&vertices[m_fvf->Offset.Bitangent] + Vector3::One) * 0.5f;
         else if (m_fvf->Offset.BitangentCompressed >= 0)
-            vertex.Bitangent = DirectX::PackedVector::XMLoadUByteN4((DirectX::PackedVector::XMUBYTEN4*)&vertices[m_fvf->Offset.BitangentCompressed]);
+            vertex.Bitangent = DirectX::XMVectorSwizzle<DirectX::XM_SWIZZLE_Z, DirectX::XM_SWIZZLE_Y, DirectX::XM_SWIZZLE_X, DirectX::XM_SWIZZLE_W>(DirectX::PackedVector::XMLoadUByteN4((DirectX::PackedVector::XMUBYTEN4*)&vertices[m_fvf->Offset.BitangentCompressed]));
         if (m_fvf->Offset.Color >= 0)
-            vertex.Color = DirectX::PackedVector::XMLoadUByte4((DirectX::PackedVector::XMUBYTE4*)&vertices[m_fvf->Offset.Color]);
+            vertex.Color = DirectX::XMVectorSwizzle<DirectX::XM_SWIZZLE_Z, DirectX::XM_SWIZZLE_Y, DirectX::XM_SWIZZLE_X, DirectX::XM_SWIZZLE_W>(DirectX::PackedVector::XMLoadUByte4((DirectX::PackedVector::XMUBYTE4*)&vertices[m_fvf->Offset.Color]));
         else
             vertex.Color = Vector4 { 1, 1, 1, 1 };
         if (m_fvf->Offset.TexCoord32[0] >= 0)

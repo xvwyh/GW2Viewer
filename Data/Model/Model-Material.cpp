@@ -87,9 +87,9 @@ PS_IN VS(VS_IN input)
 
     float3x3 skinTransform3x3 = (float3x3)skinTransform;
     float4 skinnedPosition  = mul(float4(input.Position, 1.0f), skinTransform);
-    float3 skinnedNormal    = mul(input.Normal   .zyx * 2.0f - 1.0f, skinTransform3x3);
-    float3 skinnedTangent   = mul(input.Tangent  .zyx * 2.0f - 1.0f, skinTransform3x3);
-    float3 skinnedBitangent = mul(input.Bitangent.zyx * 2.0f - 1.0f, skinTransform3x3);
+    float3 skinnedNormal    = mul(input.Normal   .xyz * 2.0f - 1.0f, skinTransform3x3);
+    float3 skinnedTangent   = mul(input.Tangent  .xyz * 2.0f - 1.0f, skinTransform3x3);
+    float3 skinnedBitangent = mul(input.Bitangent.xyz * 2.0f - 1.0f, skinTransform3x3);
 
     float4 worldPosition = mul(skinnedPosition, World);
     output.WorldPosition = worldPosition.xyz;
@@ -272,7 +272,7 @@ void Material::CreateBasic()
     D3D11_RASTERIZER_DESC const rasterDesc
     {
         .FillMode = D3D11_FILL_SOLID,
-        .CullMode = D3D11_CULL_NONE,
+        .CullMode = D3D11_CULL_BACK,
         .DepthClipEnable = true,
     };
     device->CreateRasterizerState(&rasterDesc, &m_rasterizerState);
