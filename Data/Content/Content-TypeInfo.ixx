@@ -140,8 +140,8 @@ struct TypeInfo
         ContentObject const* Content;
         StructLayout* Layout;
         std::optional<std::string> Path;
-        uint32 DataStart = 0;
-        uint32 ObjectStart = 0;
+        int64 DataStart = 0;
+        int64 ObjectStart = 0;
         uint32 ObjectStackDepth = 0;
         bool IsFolded = false;
     };
@@ -246,7 +246,8 @@ struct TypeInfo
     byte DataLinkType = 0;
     std::string Notes;
     bool Favorite = false;
-    std::set<GUID> Examples; // In case content types get shifted when new types are added in the middle, auto-repair NYI
+    bool Unsafe = false;
+    std::set<GUID> Examples; // In case content types get shifted when new types are added in the middle
 
     NLOHMANN_DEFINE_TYPE_ORDERED_INTRUSIVE_WITH_DEFAULT_OMITTED(TypeInfo
         , Name
@@ -259,6 +260,7 @@ struct TypeInfo
         , DataLinkType
         , Notes
         , Favorite
+        , Unsafe
         , Examples
     )
 

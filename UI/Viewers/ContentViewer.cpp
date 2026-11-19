@@ -79,6 +79,14 @@ void ContentViewer::Draw()
                     I::InputTextWithHint("Type Name", Utils::Encoding::ToUTF8(Content.Type->GetDisplayName()).c_str(), &typeInfo.Name);
                     I::AlignTextToFramePadding();
                     I::TextUnformatted("<c=#8>Display Format:</c>");
+                    I::SameLine(I::CalcItemWidth(), I::GetStyle().ItemInnerSpacing.x);
+                    if (scoped::WithStyleVar(ImGuiStyleVar_FramePadding, ImVec2()))
+                    {
+                        I::Checkbox("Unsafe", &typeInfo.Unsafe);
+                        if (scoped::ItemTooltip())
+                            if (scoped::WithTextWrapPos(450))
+                                I::TextWrapped("Skip checking whether pointer targets in content objects of this type fall within the boundary of the current object. <c=#F00>Prone to crashes.</c> Should only be used with caution in exceedingly rare situations where fields in objects point to memory of other objects, or to free-floating objects that are referenced by multiple other objects and thus aren't rooted to any single one of them. Disables byte highlighting.");
+                    }
                 }
                 auto const height = I::GetCursorPosY() - start;
                 I::SameLine();
@@ -199,7 +207,7 @@ void ContentViewer::Draw()
         DrawType Draw;
         std::span<byte const> FullData;
         std::span<byte const> ScopedData;
-        uint32 ScopeOffset;
+        int64 ScopeOffset;
         Data::Content::TypeInfo::StructLayout* Layout;
         Data::Content::ContentObject const* Content;
         Data::Content::TypeInfo::LayoutStack TreeLayoutStack;
@@ -216,8 +224,8 @@ void ContentViewer::Draw()
 
         Pointers pointers;
         ImVec2 highlightPointerCursor;
-        uint32 i = 0;
-        uint32 unmappedStart = 0;
+        int64 i = 0;
+        int64 unmappedStart = 0;
         auto flushHexEditor = [&]
         {
             if (i > unmappedStart)
@@ -259,7 +267,7 @@ void ContentViewer::Draw()
                     .ShowVerticalScroll = context.Draw != DrawType::TableRow,
                     .OutHighlightOffset = highlightOffset,
                     .OutHighlightPointer = highlightPointer,
-                    .ByteMap = context.Content ? context.Content->ByteMap : nullptr,
+                    .ByteMap = context.Content && !context.Content->Type->GetTypeInfo().Unsafe ? context.Content->ByteMap : nullptr,
                 };
                 HexViewer(data.subspan(unmappedStart, i - unmappedStart), options);
                 if (auto const offset = options.OutHighlightOffset)
@@ -481,7 +489,13 @@ void ContentViewer::Draw()
                         if (render && I::IsMouseHoveringRect(cursor, I::LastRect().GetBR()))
                             highlightPointer = *traversal.Start;
 
-                        auto const elements = std::span(*traversal.Start, context.FullData.data() + context.FullData.size()) | std::views::stride(traversal.Size) | std::views::take(traversal.ArrayCount.value_or(1)) | std::views::enumerate;
+                        auto const checkBounds = !context.Content->Type->GetTypeInfo().Unsafe;
+                        auto const elements = std::span(*traversal.Start, checkBounds
+                                ? std::distance(*traversal.Start, context.FullData.data() + context.FullData.size())
+                                : traversal.Size * traversal.ArrayCount.value_or(1))
+                            | std::views::stride(traversal.Size)
+                            | std::views::take(traversal.ArrayCount.value_or(1))
+                            | std::views::enumerate;
 
                         auto markPointers = [&elements, &symbol, &traversal, &frame](auto& pointers)
                         {
@@ -532,7 +546,7 @@ void ContentViewer::Draw()
                                                 .Draw = DrawType::Inline,
                                                 .FullData = context.FullData,
                                                 .ScopedData = { target, traversal.Size },
-                                                .ScopeOffset = context.ScopeOffset + (uint32)std::distance(data.data(), target),
+                                                .ScopeOffset = context.ScopeOffset + std::distance(data.data(), target),
                                                 .Layout = &symbol.GetElementLayout(),
                                                 .Content = context.Content,
                                                 .TreeLayoutStack = context.TreeLayoutStack,
@@ -540,7 +554,7 @@ void ContentViewer::Draw()
                                             };
                                             if (traversal.Type->IsContent())
                                             {
-                                                if (auto const content = G::Game.Content.GetByDataPointer(&element))
+                                                if (auto const content = G::Game.Content.GetByDataPointer(target))
                                                 {
                                                     content->Finalize();
 
@@ -556,8 +570,11 @@ void ContentViewer::Draw()
                                             if (!(options.ScopedData.data() >= options.FullData.data() && options.ScopedData.data() < options.FullData.data() + options.FullData.size()) ||
                                                 !(options.ScopedData.data() + options.ScopedData.size() >= options.FullData.data() && options.ScopedData.data() + options.ScopedData.size() <= options.FullData.data() + options.FullData.size()))
                                             {
-                                                I::TextColored({ 1, 0, 0, 1 }, "OUT OF BOUNDS");
-                                                break;
+                                                if (checkBounds)
+                                                {
+                                                    I::TextColored({ 1, 0, 0, 1 }, "OUT OF BOUNDS");
+                                                    break;
+                                                }
                                             }
                                             options.TreeLayoutStack.emplace(options.Content, options.Layout, symbol.GetFullPath(*options.TreeLayoutStack.top().Path), options.ScopeOffset);
                                             options.PointersStack.emplace_back(&pointers);

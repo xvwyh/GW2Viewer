@@ -110,11 +110,11 @@ struct ValueRepToken32 : ValueRepBase
 {
     void Draw(byte const* dataPtr, uint32 available) override
     {
-        if (available < sizeof(GW2Viewer::Token32))
+        if (available < sizeof(Token32))
             return;
 
-        auto const& token = *(GW2Viewer::Token32 const*)dataPtr;
-        if (token.empty())
+        auto const& token = *(Token32 const*)dataPtr;
+        if (!token)
             return;
 
         I::TableNextRow();
@@ -127,11 +127,11 @@ struct ValueRepToken64 : ValueRepBase
 {
     void Draw(byte const* dataPtr, uint32 available) override
     {
-        if (available < sizeof(GW2Viewer::Token64))
+        if (available < sizeof(Token64))
             return;
 
-        auto const& token = *(GW2Viewer::Token64 const*)dataPtr;
-        if (token.empty())
+        auto const& token = *(Token64 const*)dataPtr;
+        if (!token)
             return;
 
         I::TableNextRow();
@@ -255,7 +255,7 @@ export namespace GW2Viewer::UI::Controls
 
 struct HexViewerCellInfo
 {
-    uint32 ByteOffset;
+    int64 ByteOffset;
     ImVec2 CellCursor;
     ImVec2 CellSize;
     ImVec2 TableCursor;
@@ -263,15 +263,15 @@ struct HexViewerCellInfo
 };
 struct HexViewerOptions
 {
-    uint32 StartOffset = 0;
+    int64 StartOffset = 0;
     bool ShowHeaderRow = false;
     bool ShowOffsetColumn = false;
     bool ShowVerticalScroll = true;
     bool FillWindow = false;
     std::optional<HexViewerCellInfo> OutHoveredInfo;
-    std::optional<uint32> OutHighlightOffset;
+    std::optional<int64> OutHighlightOffset;
     std::optional<byte const*> OutHighlightPointer;
-    std::map<uint32, HexViewerCellInfo> OutOffsetInfo;
+    std::map<int64, HexViewerCellInfo> OutOffsetInfo;
     byte const* ByteMap = nullptr;
 };
 void HexViewer(std::span<byte const> data, HexViewerOptions& options)
@@ -431,7 +431,7 @@ void HexViewer(std::span<byte const> data, HexViewerOptions& options)
                         itr->second = { absoluteOffset, cursor, BYTE_SIZE, tableCursor, tableSize };
 
                 if (options.ByteMap)
-                    if (auto const color = BYTE_MAP_COLORS[options.ByteMap[absoluteOffset]])
+                    if (auto const color = BYTE_MAP_COLORS[options.ByteMap[(int64)absoluteOffset]])
                         I::GetWindowDrawList()->AddRectFilled(cursor, cursor + BYTE_SIZE, color);
 
                 if (scoped::ItemTooltip(ImGuiHoveredFlags_DelayNone))

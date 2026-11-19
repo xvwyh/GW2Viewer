@@ -142,17 +142,24 @@ QuerySymbolDataResult::Generator QuerySymbolDataImpl(TypeInfo::LayoutStack& layo
         if (auto const traversal = symbol.GetTraversalInfo({ p, content, symbol }, searcher.CanStepIntoNonInlineContent()))
         {
             // Shitty solution, shouldn't normally happen if layouts are perfectly defined, but that's an impossible dream
-            if (traversal.Type->IsInline())
+            auto const checkBounds = traversal.Type->IsInline() && !content.Type->GetTypeInfo().Unsafe;
+            if (checkBounds)
                 if (*traversal.Start < fullData.data() || *traversal.Start >= fullData.data() + fullData.size())
                     continue;
 
-            auto const elements = std::span(*traversal.Start, traversal.Type->IsInline() ? (size_t)fullData.data() + fullData.size() : std::dynamic_extent) | std::views::stride(traversal.Size) | std::views::take(traversal.ArrayCount.value_or(1)) | std::views::enumerate;
+            auto const elements = std::span(*traversal.Start, checkBounds
+                    ? std::distance(*traversal.Start, fullData.data() + fullData.size())
+                    : traversal.Size * traversal.ArrayCount.value_or(1))
+                | std::views::stride(traversal.Size)
+                | std::views::take(traversal.ArrayCount.value_or(1))
+                | std::views::enumerate;
+
             for (auto [index, element] : elements)
             {
                 auto const target = &element;
                 if (!traversal.Type->IsContent())
                 {
-                    layoutStack.emplace(&content, &symbol.GetElementLayout(), std::nullopt /* not used here, omitted for performance reasons */, (uint32)std::distance(frame.Content->Data.data(), target));
+                    layoutStack.emplace(&content, &symbol.GetElementLayout(), std::nullopt /* not used here, omitted for performance reasons */, std::distance(frame.Content->Data.data(), target));
                     for (auto& result : QuerySymbolDataImpl(layoutStack, fullData, searcher.Deeper()))
                         co_yield result;
                     layoutStack.pop();
