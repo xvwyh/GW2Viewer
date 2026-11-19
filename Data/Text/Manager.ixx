@@ -99,6 +99,14 @@ public:
         return itr != m_voices.end() ? itr->second : 0;
     }
 
+    auto GetStringsThatCanDecryptInto(std::wstring_view decryptedText, Language language)
+    {
+        std::unordered_set<uint32> results;
+        for (auto const header = CalculateEncryptedStringHeader(decryptedText); auto&& [fileIndex, file] : m_stringsFiles[language] | std::views::enumerate)
+            file.GetStringsThatCanDecryptInto(header, fileIndex * m_stringsPerFile, results);
+        return results;
+    }
+
 private:
     uint32 m_stringsPerFile = 0;
     uint32 m_maxID = 0;
@@ -178,6 +186,13 @@ private:
                 return true;
             }
             return false;
+        }
+
+        void GetStringsThatCanDecryptInto(StringHeader const& header, uint32 baseStringID, std::unordered_set<uint32>& strings) const
+        {
+            for (auto const& [index, string] : Strings | std::views::enumerate)
+                if (string->header == header)
+                    strings.emplace(baseStringID + index);
         }
 
     private:

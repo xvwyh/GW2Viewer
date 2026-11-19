@@ -33,7 +33,7 @@ struct StringListViewer : ListViewer<StringListViewer, { ICON_FA_TEXT " Strings"
     std::string FilterString;
     std::optional<std::pair<int32, int32>> FilterID;
     uint32 FilterRange { };
-    struct { bool Unencrypted = true, Encrypted = true, Decrypted = true, Empty = true; } Filters;
+    struct { bool Unencrypted = true, Encrypted = true, Decrypted = true, Empty = true, CanDecryptInto = false; } Filters;
 
     struct DrawContext
     {
@@ -242,6 +242,11 @@ struct StringListViewer : ListViewer<StringListViewer, { ICON_FA_TEXT " Strings"
                 });
                 CHECK_ASYNC;
                 data.assign_range(std::views::join(parallelResults | std::views::values));
+
+                if (filters.CanDecryptInto)
+                    for (auto id : G::Game.Text.GetStringsThatCanDecryptInto(Utils::Encoding::FromUTF8(string), G::Config.Language))
+                        if (G::Game.Text.Get(id).second == Data::Encryption::Status::Encrypted && !std::ranges::contains(data, id))
+                            data.emplace_back(id);
             }
             CHECK_ASYNC;
             table.Sort(data);
@@ -304,6 +309,13 @@ struct StringListViewer : ListViewer<StringListViewer, { ICON_FA_TEXT " Strings"
         filter("Encrypted", Filters.Encrypted);
         filter("Decrypted", Filters.Decrypted);
         filter("Empty", Filters.Empty);
+        if (scoped::Disabled(FilterString.empty()))
+        {
+            filter("Possibly Containing", Filters.CanDecryptInto);
+            if (scoped::ItemTooltip())
+            if (scoped::WithTextWrapPos(450))
+                I::TextWrapped("Include encrypted strings that could potentially decrypt into the search query by comparing encryption stats (looking for matching encrypted data length and character range). The search query must match the sought string exactly.\n\nWill yield many incorrect results.\n\nCan be useful to find unencrypted voicelines if the underlying text is known.");
+        }
 
         if (scoped::TableList("Table", Table.GetColumnCount()))
         {
