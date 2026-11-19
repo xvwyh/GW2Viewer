@@ -106,6 +106,16 @@ private:
     std::unordered_map<uint32, Variants> m_variants;
     std::unordered_map<uint32, uint32> m_voices;
 
+    #pragma pack(push, 1)
+    struct StringHeader
+    {
+        uint16 bytes;
+        uint16 rangeBase; // Name unverified
+        uint16 rangeBits;
+
+        bool operator==(StringHeader const&) const = default;
+    };
+    #pragma pack(pop)
     class StringsFile
     {
     public:
@@ -174,12 +184,7 @@ private:
         #pragma pack(push, 1)
         struct Entry
         {
-            struct StringHeader
-            {
-                uint16 bytes;
-                uint16 rangeBase; // Name unverified
-                uint16 rangeBits;
-            } header;
+            StringHeader header;
             union
             {
                 byte EncryptedData[];
@@ -208,12 +213,80 @@ private:
     magic_enum::containers::array<Language, std::vector<StringsFile>> m_stringsFiles;
     magic_enum::containers::array<Language, bool> m_languageLoaded;
     StringsFile::TCache const& GetStringImpl(uint32 stringID);
+    static constexpr std::wstring_view EncryptionAlphabet = L"0123456strnum()[]<>%#/:-'\" ,.!\n\0";
+    static StringHeader CalculateEncryptedStringHeader(std::wstring_view const plainText)
+    {
+        StringHeader header { sizeof(StringHeader), 0xFFFF, 5 };
+        if (plainText.empty())
+            return header;
+
+        for (auto const c : plainText)
+            if (c && EncryptionAlphabet.find(c) == std::wstring_view::npos)
+                if (header.rangeBase > (uint16)c)
+                    header.rangeBase = (uint16)c;
+
+        uint16 const decryptionOffset = header.rangeBase - 1;
+
+        uint32 maxValue = 0;
+        for (auto const c : plainText)
+        {
+            uint32 value;
+            if (!c)
+                value = 0;
+            else if (auto const pos = EncryptionAlphabet.find(c); pos != std::wstring_view::npos)
+                value = (uint32)pos + 1;
+            else
+            {
+                value = (uint32)c - decryptionOffset + (uint32)EncryptionAlphabet.size();
+                if (maxValue < value)
+                    maxValue = value;
+            }
+        }
+
+        header.rangeBits = maxValue ? (uint16)std::bit_width(maxValue) : 5;
+        header.bytes += (plainText.size() * header.rangeBits + 7) / 8;
+        return header;
+    }
+    static std::vector<byte> EncryptString(std::wstring_view const plainText, uint64 const key, uint16 const decryptionOffset, uint32 const bitsPerSymbol)
+    {
+        uint64 accumulator = 0;
+        uint32 bitsInAccumulator = 0;
+
+        std::vector<byte> packedText;
+        packedText.reserve((plainText.size() * bitsPerSymbol + 7) / 8);
+
+        for (auto const c : plainText)
+        {
+            uint32 value = 0;
+            if (!c)
+                value = 0;
+            else if (auto const pos = EncryptionAlphabet.find(c); pos != std::wstring_view::npos)
+                value = (uint32)pos + 1;
+            else
+                value = (uint32)c - decryptionOffset + (uint32)EncryptionAlphabet.size();
+
+            accumulator |= (value & (1ULL << bitsPerSymbol) - 1) << bitsInAccumulator;
+            bitsInAccumulator += bitsPerSymbol;
+
+            while (bitsInAccumulator >= 8)
+            {
+                packedText.push_back((byte)(accumulator & 0xFF));
+                accumulator >>= 8;
+                bitsInAccumulator -= 8;
+            }
+        }
+
+        if (bitsInAccumulator > 0)
+            packedText.push_back((byte)(accumulator & 0xFF));
+
+        Encryption::RC4(Encryption::RC4::MakeKey(key)).Crypt(packedText);
+        return packedText;
+    }
     static std::wstring DecryptString(std::span<byte const> const encryptedText, uint64 const key, uint16 const decryptionOffset, uint32 const bitsPerSymbol)
     {
         std::vector packedText(encryptedText.begin(), encryptedText.end());
         Encryption::RC4(Encryption::RC4::MakeKey(key)).Crypt(packedText);
 
-        static constexpr std::wstring_view alphabet = L"0123456strnum()[]<>%#/:-'\" ,.!\n\0";
         uint32 accumulator = 0;
         uint32 bitsLeft = 0;
         std::wstring result(8 * packedText.size() / bitsPerSymbol, L'\0');
@@ -229,10 +302,10 @@ private:
 
             if (!value)
                 c = 0;
-            else if (value - 1 < alphabet.size())
-                c = alphabet[value - 1];
+            else if (value - 1 < EncryptionAlphabet.size())
+                c = EncryptionAlphabet[value - 1];
             else
-                c = value + decryptionOffset - (uint32)alphabet.size();
+                c = value + decryptionOffset - (uint32)EncryptionAlphabet.size();
         }
         if (auto const trim = result.find_last_not_of(L'\0'); trim != std::wstring::npos && trim + 1 != result.size())
             result.resize(trim + 1);
