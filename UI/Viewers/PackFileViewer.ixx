@@ -56,11 +56,11 @@ bool Folded(void const* p, uint32 depth, bool foldByDefault = false)
     if (added && foldByDefault)
         folded = true;
 
-    if (auto const pos = I::GetCurrentWindow()->DC.CursorPosPrevLine; I::IsClippedEx({ pos, pos + ImVec2(GetFoldButtonWidth(), I::GetFrameHeight()) }, 0))
+    if (ImVec2 const pos { I::GetCurrentWindow()->WorkRect.Min.x, I::GetCurrentWindow()->DC.CursorPosPrevLine.y }; I::IsClippedEx({ pos, pos + ImVec2(I::GetCurrentWindow()->WorkRect.GetWidth(), I::GetFrameHeight()) }, 0))
         return folded;
 
     I::SameLine();
-    if (scoped::WithCursorPos(I::GetCurrentWindow()->DC.Indent.x - GetFoldButtonWidth(), I::GetCursorPosY()))
+    if (scoped::WithCursorPos(I::GetCurrentWindow()->DC.Indent.x + I::GetCurrentWindow()->Scroll.x - GetFoldButtonWidth(), I::GetCursorPosY()))
         if (I::Button(std::format("{}##Fold-{}-{}", folded ? ICON_FA_CHEVRON_RIGHT : ICON_FA_CHEVRON_DOWN, (uintptr_t)p, depth).c_str()))
             folded ^= true;
     if (folded)
@@ -227,7 +227,7 @@ template<typename PointerType> struct DrawPackFileField<Data::Pack::String, Poin
         I::SameLine();
         if (auto const* string = p->data())
         {
-            I::TextUnformatted(string);
+            I::Text("<c=#4>string</c> %s", string);
             if (g_writeStringsTargets)
                 *g_writeStringsTargets += std::format("{}\n", string);
         }
@@ -243,7 +243,7 @@ template<typename PointerType> struct DrawPackFileField<Data::Pack::WString, Poi
         I::SameLine();
         if (auto const* string = p->data())
         {
-            I::TextUnformatted(Utils::Encoding::ToUTF8(string).c_str());
+            I::Text("<c=#4>wstring</c> %s", Utils::Encoding::ToUTF8(string).c_str());
             if (g_writeStringsTargets)
                 *g_writeStringsTargets += std::format("{}\n", Utils::Encoding::ToUTF8(string));
         }
