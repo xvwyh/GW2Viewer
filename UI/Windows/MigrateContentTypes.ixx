@@ -19,6 +19,7 @@ struct MigrateContentTypes : Window
     std::string Title() override { return "Migrate Content Types"; }
     void Draw() override
     {
+        static std::string error;
         static auto mappings = []
         {
             std::vector<uint32> mappings(G::Config.LastNumContentTypes);
@@ -39,8 +40,17 @@ struct MigrateContentTypes : Window
                 }
                 newIndex += offset;
             }
+            // Check if no overwrites will occur
+            {
+                auto copy = mappings;
+                if (auto const [first, last] = (std::ranges::sort(copy), std::ranges::unique(copy)); first != last)
+                    error = "Automatically assigned new type indexes have collisions and will result in some types being erased. Manual review and editing may be required.";
+            }
             return mappings;
         }();
+
+        if (!error.empty())
+            I::TextWrapped("<c=#F00>Automatic migration not recommended!\n%s</c>", error.c_str());
 
         if (scoped::Disabled(G::Config.LastNumContentTypes == G::Game.Content.GetNumTypes()))
         if (I::Button("Migrate"))
