@@ -50,5 +50,39 @@ bool Config::Save(bool crash)
     });
     return true;
 }
+bool Config::Backup(std::wstring_view suffix)
+{
+    if (!exists(configPath))
+        return false;
+
+    auto backupPath = configPath;
+    backupPath.replace_filename(std::format(L"{}-{}-{:%F_%H-%M-%S}{}", backupPath.stem().wstring(), suffix, Time::Now(), backupPath.extension().wstring()));
+    if (exists(backupPath))
+    {
+        G::Notifications.AddCloseable({
+            .Type = GW2Viewer::UI::Notification::Types::Error,
+            .Text = std::format("Failed to backup config:\nFile {} already exists.", backupPath.filename().string()),
+        });
+        return false;
+    }
+
+    try
+    {
+        copy(configPath, backupPath);
+        G::Notifications.AddTimed(1s, {
+            .Type = GW2Viewer::UI::Notification::Types::Success,
+            .Text = std::format("Config backed up to {}.", backupPath.filename().string()),
+        });
+        return true;
+    }
+    catch (...)
+    {
+        G::Notifications.AddCloseable({
+            .Type = GW2Viewer::UI::Notification::Types::Error,
+            .Text = "Failed to backup config",
+        });
+        return false;
+    }
+}
 
 }

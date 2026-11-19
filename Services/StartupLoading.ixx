@@ -170,7 +170,10 @@ struct StartupLoading
                                 typeInfo.Examples.insert_range(type->Objects | std::views::take(5) | std::views::transform([](Data::Content::ContentObject const* content) { return *content->GetGUID(); }));
                     }
                     else
+                    {
+                        G::Config.Backup(L"beforemigration");
                         G::Windows::MigrateContentTypes.Show();
+                    }
                 }
             }
         });

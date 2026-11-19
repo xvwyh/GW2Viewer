@@ -17,6 +17,7 @@ struct Config
 {
     bool Load();
     bool Save(bool crash = false);
+    bool Backup(std::wstring_view suffix);
 
     template<typename T>
     struct Bookmark
