@@ -193,7 +193,7 @@ struct EventListViewer : ListViewer<EventListViewer, { ICON_FA_SEAL " Events", "
                                 return false;
                         if (auto const string = G::Game.Text.GetNormalized(state.DescriptionTextID).first; string && !string->empty() && string->contains(query))
                             return false;
-                        if (auto const string = G::Game.Text.GetNormalized(state.MetaTextTextID).first; string && !string->empty() && string->contains(query))
+                        if (auto const string = G::Game.Text.GetNormalized(state.MetaStatusTextStatusTextID).first; string && !string->empty() && string->contains(query))
                             return false;
                     }
                     for (auto const& objective : event.Objectives)

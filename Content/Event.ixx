@@ -28,7 +28,7 @@ struct Event
         enum class ClientFlags : uint32
         {
             Active = 0x1,
-            DungeonEvent = 0x2,
+            Dungeon = 0x2,
             Unk4 = 0x4, // related to IsDungeonEvent
             UIVisible = 0x8, // relate to UIVisible
             Hidden = 0x10, // related to dungeon events?
@@ -42,7 +42,7 @@ struct Event
             Unk1000 = 0x1000, // something marker-related is 0.25 instead of 1.0
             IgnoreEventGroupState = 0x2000, // show regardless of whether the event group event is active
 
-            AddedFromServerFlags = DungeonEvent | GroupEvent | MapWide | MetaEvent | NoCompletionAnnouncement | Unk1000 | IgnoreEventGroupState,
+            AddedFromServerFlags = Dungeon | GroupEvent | MapWide | MetaEvent | NoCompletionAnnouncement | Unk1000 | IgnoreEventGroupState,
             AddedByServerDynamically = Active | Hidden | Unk100,
             ClientsideFlags = Unk4 | UIVisible | EVENT_MARKER_CONTEXT_REGISTERED | AudioEffectAdded,
             ExcludedFlags = ClientsideFlags | Active,
@@ -50,10 +50,10 @@ struct Event
         enum class ServerFlags : uint32
         {
             UnkServer1 = 0x1,
-            DungeonEvent = 0x2,
-            UnkServer4 = 0x4,
+            Dungeon = 0x2,
+            RewardOverride = 0x4,
             GroupEvent = 0x8,
-            UnkServer10 = 0x10,
+            HideDisplayLocation = 0x10,
             MapWide = 0x20,
             MetaEvent = 0x40,
             UnkServer80 = 0x80,
@@ -78,18 +78,18 @@ struct Event
         ClientFlags FlagsClient;
         ServerFlags FlagsServer;
         uint32 Level;
-        uint32 MetaTextTextID;
+        uint32 MetaStatusTextStatusTextID;
         GUID AudioEffect;
         uint32 SortOrder;
 
         mutable Data::External::Encounter Encounter;
 
-        bool IsDungeonEvent() const { return FlagsClient & ClientFlags::DungeonEvent & ClientFlags::DungeonEvent || FlagsServer & ServerFlags::DungeonEvent; }
+        bool IsDungeonEvent() const { return FlagsClient & ClientFlags::Dungeon || FlagsServer & ServerFlags::Dungeon; }
         bool IsGroupEvent() const { return FlagsClient & ClientFlags::GroupEvent || FlagsServer & ServerFlags::GroupEvent; }
         bool IsMetaEvent() const { return FlagsClient & ClientFlags::MetaEvent || FlagsServer & ServerFlags::MetaEvent; }
         bool IsNormalEvent() const { return !IsDungeonEvent() && !IsGroupEvent() && !IsMetaEvent(); }
 
-        auto GetIdentity() const { return std::tie(Hash, Map, GameBuild, UID, TitleTextID, TitleParameterTextID, DescriptionTextID, FileIconID, FlagsClient, FlagsServer, Level, MetaTextTextID, AudioEffect, SortOrder); }
+        auto GetIdentity() const { return std::tie(Hash, Map, GameBuild, UID, TitleTextID, TitleParameterTextID, DescriptionTextID, FileIconID, FlagsClient, FlagsServer, Level, MetaStatusTextStatusTextID, AudioEffect, SortOrder); }
         auto operator<=>(State const& other) const { return GetIdentity() <=> other.GetIdentity(); }
     };
     struct Objective

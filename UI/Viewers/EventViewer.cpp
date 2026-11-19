@@ -131,7 +131,7 @@ void EventViewer::Draw()
                     Controls::SymbolText("%str5%", state.TitleParameterTextID[4]);
                     Controls::SymbolText("%str6%", state.TitleParameterTextID[5]);
                     Controls::SymbolText("Description", state.DescriptionTextID);
-                    Controls::SymbolText("MetaText", state.MetaTextTextID);
+                    Controls::SymbolText("MetaText", state.MetaStatusTextStatusTextID);
                     Controls::SymbolFile("Icon", state.FileIconID);
                     I::PopItemWidth();
                     Controls::Texture(state.FileIconID);
@@ -217,9 +217,9 @@ void EventViewer::DrawEvent(Content::EventID eventID)
             I::Text("<b>%s</b>", Utils::Encoding::ToUTF8(FormatString(301769, TEXTPARAM_NUM1, state.Level)).c_str());
         }
 
-        if (state.MetaTextTextID)
+        if (state.MetaStatusTextStatusTextID)
             if (scoped::Font(G::UI.Fonts.GameText, 14.725f))
-                I::TextWrapped("%s", Utils::Encoding::ToUTF8(FormatString(state.MetaTextTextID)).c_str());
+                I::TextWrapped("%s", Utils::Encoding::ToUTF8(FormatString(state.MetaStatusTextStatusTextID)).c_str());
 
         cache.Event.StoreHeight();
     }
