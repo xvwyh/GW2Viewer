@@ -14,6 +14,7 @@ import GW2Viewer.UI.Viewers.ListViewer;
 import GW2Viewer.UI.Viewers.StringListViewer;
 import GW2Viewer.UI.Windows.MigrateContentTypes;
 import GW2Viewer.User.ArchiveIndex;
+import GW2Viewer.User.ContentIndex;
 import GW2Viewer.User.Config;
 import GW2Viewer.Utils.Async.ProgressBarContext;
 import std;
@@ -153,7 +154,7 @@ struct StartupLoading
         });
         AddTask({
             .Description = "Loading content",
-            .Requires = { Archive, Config },
+            .Requires = { Archive, Config, GameBuild },
             .Provides = { Content },
             .Handler = [](ProgressBarContext& progress)
             {
@@ -168,6 +169,8 @@ struct StartupLoading
                         for (auto const type : G::Game.Content.GetTypes())
                             if (auto& typeInfo = type->GetTypeInfo(); typeInfo.Examples.empty() && !type->Objects.empty() && type->GUIDOffset >= 0)
                                 typeInfo.Examples.insert_range(type->Objects | std::views::take(5) | std::views::transform([](Data::Content::ContentObject const* content) { return *content->GetGUID(); }));
+
+                        G::ContentIndex.Save(*G::Game.Archive.GetSource());
                     }
                     else
                     {

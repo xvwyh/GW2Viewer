@@ -18,6 +18,7 @@ import GW2Viewer.UI.Viewers.MapLayoutViewer;
 import GW2Viewer.UI.Viewers.StringListViewer;
 import GW2Viewer.UI.Viewers.ViewerRegistry;
 import GW2Viewer.UI.Windows.ArchiveIndex;
+import GW2Viewer.UI.Windows.ContentIndex;
 import GW2Viewer.UI.Windows.Demangle;
 import GW2Viewer.UI.Windows.MigrateContentTypes;
 import GW2Viewer.UI.Windows.Notes;
@@ -276,6 +277,7 @@ void Manager::Update()
             I::MenuItem("Open Parse Window", nullptr, &G::Windows::Parse.GetShown());
             I::MenuItem("Open Demangle Window", nullptr, &G::Windows::Demangle.GetShown());
             I::MenuItem("Open Archive Index Window", nullptr, &G::Windows::ArchiveIndex.GetShown());
+            I::MenuItem("Open Content Index Window", nullptr, &G::Windows::ContentIndex.GetShown());
             I::MenuItem("Open Notes Window", nullptr, &G::Windows::Notes.GetShown());
             I::MenuItem("Open Settings Window", nullptr, &G::Windows::Settings.GetShown());
             I::PopItemFlag();

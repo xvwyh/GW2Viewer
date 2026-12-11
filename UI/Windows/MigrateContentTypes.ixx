@@ -6,6 +6,7 @@ import GW2Viewer.UI.Controls;
 import GW2Viewer.UI.ImGui;
 import GW2Viewer.UI.Windows.Window;
 import GW2Viewer.User.Config;
+import GW2Viewer.User.ContentIndex;
 import GW2Viewer.Utils.Sort;
 import std;
 import magic_enum;
@@ -67,6 +68,7 @@ struct MigrateContentTypes : Window
                 }
             }
             G::Config.TypeInfo = std::move(newTypeInfo);
+            G::ContentIndex.Save(*G::Game.Archive.GetSource());
         }
         if (scoped::WithStyleVar(ImGuiStyleVar_CellPadding, ImVec2()))
         if (scoped::Table("Differences", 5))

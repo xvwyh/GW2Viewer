@@ -265,6 +265,7 @@
     <ClCompile Include="UI\Viewers\ViewerWithHistory.ixx" />
     <ClCompile Include="UI\Windows\ArchiveIndex.ixx" />
     <ClCompile Include="UI\Windows\ContentExport.ixx" />
+    <ClCompile Include="UI\Windows\ContentIndex.ixx" />
     <ClCompile Include="UI\Windows\ContentSearch.ixx" />
     <ClCompile Include="UI\Windows\Demangle.ixx" />
     <ClCompile Include="UI\Windows\FileExport.ixx" />
@@ -278,6 +279,7 @@
     <ClCompile Include="User\ArchiveIndex.ixx" />
     <ClCompile Include="User\Config.cpp" />
     <ClCompile Include="User\Config.ixx" />
+    <ClCompile Include="User\ContentIndex.ixx" />
     <ClCompile Include="User\User.ixx" />
     <ClCompile Include="Utils\Async.ixx" />
     <ClCompile Include="Utils\Async.ProgressBarContext.ixx" />
