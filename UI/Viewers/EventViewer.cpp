@@ -796,9 +796,9 @@ void EventViewer::DrawObjective(Content::Event::Objective const& objective, Cach
             if (upgradeLineDef && params.Objective.ExtraInt)
             {
                 uint32 const tier = params.Objective.ExtraInt - 1;
-                uint32 const textName = *std::next((*upgradeLineDef)["WvwObjectiveUpgradeInfo->TextName"].begin(), tier);
-                uint32 const buildTime = *std::next((*upgradeLineDef)["WvwObjectiveUpgradeInfo->BuildTime"].begin(), tier);
-                uint32 const supplyCost = *std::next((*upgradeLineDef)["WvwObjectiveUpgradeInfo->SupplyCost"].begin(), tier);
+                uint32 const textName = (*upgradeLineDef)["WvwObjectiveUpgradeInfo->TextName"][tier];
+                uint32 const buildTime = (*upgradeLineDef)["WvwObjectiveUpgradeInfo->BuildTime"][tier];
+                uint32 const supplyCost = (*upgradeLineDef)["WvwObjectiveUpgradeInfo->SupplyCost"][tier];
                 if (PreviewProgress >= 0.5f && buildTime)
                 {
                     uint32 remainingTime = buildTime * (1.0f - (PreviewProgress * 2 - 1.0f));

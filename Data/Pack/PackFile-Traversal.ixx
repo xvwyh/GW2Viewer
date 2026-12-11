@@ -56,7 +56,7 @@ public:
     [[nodiscard]] auto GetArraySize() const { return m_arraySize; }
     [[nodiscard]] auto IsArrayEmpty() const { return GetArraySize() == 0; }
     [[nodiscard]] auto const& GetType() const { return *m_type; }
-    [[nodiscard]] auto const& GetField() const { return *m_fieldItr; }
+    [[nodiscard]] Field const& GetField() const { return *m_fieldItr; }
 
     [[nodiscard]] bool IsPtrArrayIterator() const
     {
@@ -92,7 +92,7 @@ public:
             default: throw std::exception("FieldIterator::GetPtrTarget() called for a field of non-pointer type");
         }
     }
-    [[nodiscard]] auto GetTargetFields() const
+    [[nodiscard]] Bounds GetTargetFields() const
     {
         switch (GetField().UnderlyingType)
         {
@@ -117,7 +117,7 @@ public:
             default: throw std::exception("FieldIterator::GetTargetFields() called for a field of non-target type");
         }
     }
-    [[nodiscard]] auto GetArrayElements() const
+    [[nodiscard]] Bounds GetArrayElements() const
     {
         switch (GetField().UnderlyingType)
         {
@@ -288,14 +288,14 @@ public:
     FieldIterator operator[](std::string_view path) const { return QuerySingle(path); }
     FieldIterator operator[](char const* path) const { return (*this)[std::string_view(path)]; }
     FieldIterator operator[](FieldIterator const& itr) const { return (*this)[(uint32)itr]; }
-    FieldIterator operator[](uint32 index) const
+    FieldIterator operator[](std::integral auto index) const
     {
         auto array = IsArrayIterator() ? *this : GetArrayElements().first;
         if (!array.IsArrayIterator())
             throw std::exception("FieldIterator::operator[](index) yielded a non-array iterator");
         if (array.GetArrayIndex())
             throw std::exception("FieldIterator::operator[](index) yielded an array iterator that was already indexed");
-        return { array.GetPointer(), array, array.GetArraySize(), index };
+        return { array.GetPointer(), array, array.GetArraySize(), (uint32)index };
     }
 
     [[nodiscard]] bool operator==(FieldIterator const& itr) const = default;

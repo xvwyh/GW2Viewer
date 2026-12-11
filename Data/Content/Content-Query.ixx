@@ -98,7 +98,7 @@ struct SymbolPath
 struct QuerySymbolDataResult : TypeInfo::Context
 {
     //using Generator = std::experimental::generator<QuerySymbolDataResult>;
-    struct Generator
+    struct Generator : std::ranges::view_interface<Generator>
     {
         using internal_type = std::experimental::generator<QuerySymbolDataResult>;
         using promise_type = internal_type::promise_type;
@@ -106,6 +106,7 @@ struct QuerySymbolDataResult : TypeInfo::Context
         Generator(internal_type&& internal) : Internal(std::move(internal)) { }
         decltype(auto) begin() { return Internal.begin(); }
         decltype(auto) end() { return Internal.end(); }
+        decltype(auto) operator[](std::integral auto index) { return *std::next(begin(), index); }
         QuerySymbolDataResult const& operator*() { return *begin(); }
         QuerySymbolDataResult const* operator->() { return &**this; }
         template<typename T> operator T() { return **this; }
