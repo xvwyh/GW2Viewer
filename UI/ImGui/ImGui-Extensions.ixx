@@ -187,8 +187,6 @@ bool InputTextReadOnly(const char* label, std::string const& str, ImGuiInputText
     return buttons & clicked;
 }
 
-void OpenURL(wchar_t const* url);
-
 float GetMinimumStepAtDecimalPrecision(int decimal_precision)
 {
     static const float min_steps[10] = { 1.0f, 0.1f, 0.01f, 0.001f, 0.0001f, 0.00001f, 0.000001f, 0.0000001f, 0.00000001f, 0.000000001f };

@@ -3,6 +3,7 @@ import GW2Viewer.Common.Time;
 import GW2Viewer.Content;
 import GW2Viewer.Data.Game;
 import GW2Viewer.Data.Text.Format;
+import GW2Viewer.Services.Shell;
 import GW2Viewer.UI.Controls;
 import GW2Viewer.UI.ImGui;
 import GW2Viewer.UI.Manager;
@@ -700,7 +701,7 @@ void EventViewer::DrawObjective(Content::Event::Objective const& objective, Cach
             {
                 I::TextWrapped("%s", Utils::Encoding::ToUTF8(FormatString(302270)).c_str());
                 if (I::Button(Utils::Encoding::ToUTF8(FormatString(48858)).c_str()) && !url.empty())
-                    I::OpenURL(url.c_str());
+                    G::Services::Shell.OpenURL(url);
                 I::SameLine();
                 if (I::Button(Utils::Encoding::ToUTF8(FormatString(49022)).c_str()))
                     I::CloseCurrentPopup();

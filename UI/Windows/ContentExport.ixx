@@ -4,6 +4,7 @@ import GW2Viewer.Common.JSON;
 import GW2Viewer.Common.Time;
 import GW2Viewer.Data.Content;
 import GW2Viewer.Data.Game;
+import GW2Viewer.Services.Shell;
 import GW2Viewer.UI.Controls;
 import GW2Viewer.UI.ImGui;
 import GW2Viewer.UI.Manager;
@@ -144,7 +145,7 @@ struct ContentExport : Window
 
                 I::TableNextColumn();
                 if (I::Button("Open File"))
-                    I::OpenURL(Path->wstring().c_str());
+                    G::Services::Shell.OpenFile(*Path);
                 I::SameLine();
                 if (I::Button(ICON_FA_COPY " Contents"))
                 {

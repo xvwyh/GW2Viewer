@@ -2,8 +2,6 @@
 #include "ImGuiExtensions.h"
 #include <imgui.h>
 #include <imgui_internal.h>
-#include <Windows.h>
-#include <shellapi.h>
 #include <cassert>
 
 module GW2Viewer.UI.ImGui;
@@ -995,11 +993,6 @@ std::string ImGui::StripMarkup(std::string const& str)
     }
     stripped.resize(w - stripped.data());
     return stripped;
-}
-
-void ImGui::OpenURL(wchar_t const* url)
-{
-    ShellExecute(nullptr, L"open", url, nullptr, nullptr, SW_SHOW);
 }
 
 dear::DisableMarkup::DisableMarkup() noexcept : ScopeWrapper<DisableMarkup>(true)

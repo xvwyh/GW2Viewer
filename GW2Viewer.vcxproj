@@ -205,6 +205,7 @@
     <ClCompile Include="Services\Export.ixx" />
     <ClCompile Include="Services\Filter.ixx" />
     <ClCompile Include="Services\Graphics.ixx" />
+    <ClCompile Include="Services\Shell.ixx" />
     <ClCompile Include="Services\StartupLoading.ixx" />
     <ClCompile Include="UI\Controls\Controls-AsyncProgressBar.ixx" />
     <ClCompile Include="UI\Controls\Controls-CompletionMargin.ixx" />
