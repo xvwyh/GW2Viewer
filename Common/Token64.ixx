@@ -18,6 +18,9 @@ public:
     Token64(char const* string) : Token64(std::string_view(string)) { }
 
     [[nodiscard]] bool empty() const { return !m_data; }
+    [[nodiscard]] byte GetNumber() const { return m_data >> 60; }
+    [[nodiscard]] Token64 GetTokenWithoutNumber() const { return m_data & 0xFFFFFFFFFFFFFFF; }
+
     [[nodiscard]] auto GetString() const
     {
         boost::container::small_vector<char, 16> decoded;
@@ -49,9 +52,11 @@ public:
 
         for (int i = len - 1; i >= 0; --i)
         {
-            char const c = tolower(string[i]);
             token <<= 5;
-            token |= c == ' ' ? 0 : c - '`';
+            if (auto const c = string[i]; c >= 'A' && c <= 'Z')
+                token |= c - 'A' + 1;
+            else if (c >= 'a' && c <= 'z')
+                token |= c - 'a' + 1;
         }
 
         token |= tokenNum << 60;
