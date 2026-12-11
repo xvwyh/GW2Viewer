@@ -58,6 +58,22 @@ public:
     [[nodiscard]] auto const& GetType() const { return *m_type; }
     [[nodiscard]] Field const& GetField() const { return *m_fieldItr; }
 
+    [[nodiscard]] bool IsValid() const { return m_ptr && (IsArrayIterator() ? GetArrayIndex() < GetArraySize() : m_fieldItr != GetType().Fields.end()); }
+
+    [[nodiscard]] bool IsPtr() const
+    {
+        switch (GetField().UnderlyingType)
+        {
+            case UnderlyingTypes::DwordPtrArray:
+            case UnderlyingTypes::WordPtrArray:
+            case UnderlyingTypes::BytePtrArray:
+            case UnderlyingTypes::Ptr:
+            case UnderlyingTypes::Variant:
+                return true;
+            default:
+                return false;
+        }
+    }
     [[nodiscard]] bool IsPtrArrayIterator() const
     {
         if (!IsArrayIterator())
@@ -300,12 +316,11 @@ public:
 
     [[nodiscard]] bool operator==(FieldIterator const& itr) const = default;
     [[nodiscard]] FieldIterator operator*() const { return *this; }
-    [[nodiscard]] byte const* operator&() const { return GetPointer(); }
-    [[nodiscard]] operator bool() const { return m_ptr && (IsArrayIterator() ? GetArrayIndex() < GetArraySize() : m_fieldItr != GetType().Fields.end()); }
+    [[nodiscard]] operator bool() const { return IsValid() && (!IsPtr() || GetPtrTarget()); }
     FieldIterator operator++(int) { auto const temp = *this; ++*this; return temp; }
     FieldIterator& operator++()
     {
-        if (*this)
+        if (IsValid())
         {
             if (IsArrayIterator())
             {
@@ -356,7 +371,7 @@ concept FieldSearcher = requires(T const a, FieldIterator const& field)
 template<typename T, FieldSearcher<T> Searcher>
 FieldIterator::Generator<T> QueryPackFileFieldsImpl(FieldIterator::Bounds bounds, Searcher searcher)
 {
-    for (auto itr = bounds.first; itr != bounds.second && *itr; ++itr)
+    for (auto itr = bounds.first; itr != bounds.second && itr.IsValid(); ++itr)
     {
         if (!searcher.CanCheck(itr))
             continue;
