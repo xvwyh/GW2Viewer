@@ -187,6 +187,7 @@ public:
     }
 
     [[nodiscard]] auto GetByName(std::wstring_view name) const { return AreObjectsLoaded() ? Utils::Container::Find(m_objectsByName, name) : nullptr; }
+    [[nodiscard]] auto GetByFullName(std::wstring_view name) const { return AreObjectsLoaded() ? Utils::Container::Find(m_objectsByFullName, name) : nullptr; }
     [[nodiscard]] auto GetNamespacesByName(std::wstring_view name) const { return AreNamespacesLoaded() ? Utils::Container::Find(m_namespacesByName, name) : nullptr; }
 
     [[nodiscard]] auto GetFileReferences(uint32 fileID) const { return AreObjectsLoaded() ? Utils::Container::Find(m_fileReferences, fileID) : nullptr; }
@@ -211,6 +212,7 @@ private:
     std::unordered_map<GUID, ContentObject*> m_objectsByGUID;
 
     std::unordered_map<std::wstring_view, std::vector<ContentObject*>> m_objectsByName;
+    std::unordered_map<std::wstring_view, std::vector<ContentObject*>> m_objectsByFullName;
     std::unordered_map<std::wstring_view, std::vector<ContentNamespace*>> m_namespacesByName;
 
     std::unordered_map<uint32, std::vector<ContentObject*>> m_fileReferences;
@@ -433,6 +435,7 @@ private:
                     m_rootedObjects.reserve(m_rootedObjects.size() + indexEntries.size());
                     m_unrootedObjects.reserve(m_unrootedObjects.size() + indexEntries.size());
                     m_objectsByName.reserve(m_objectsByName.size() + indexEntries.size());
+                    m_objectsByFullName.reserve(m_objectsByFullName.size() + indexEntries.size());
 
                     // Determine the boundaries of each entry
                     loaded.EntryBoundaries.emplace(data.size());
@@ -498,6 +501,7 @@ private:
                         if (auto const names = object->GetName(); names && names->FullName && names->FullName->Pointer && *names->FullName->Pointer)
                         {
                             std::wstring_view name = names->FullName->Pointer;
+                            m_objectsByFullName[name].emplace_back(object);
                             if (auto const pos = name.find_last_of(L'.'); pos != std::wstring_view::npos)
                                 name.remove_prefix(pos + 1);
                             m_objectsByName[name].emplace_back(object);
