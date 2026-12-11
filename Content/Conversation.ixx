@@ -58,7 +58,7 @@ struct Conversation
             auto operator<=>(Transition const& other) const { return GetIdentity() <=> other.GetIdentity(); }
         };
 
-        uint32 StateID;
+        int32 StateID;
         uint32 TextID;
         uint32 SpeakerNameTextID;
         uint32 SpeakerPortraitOverrideFileID;
@@ -108,10 +108,10 @@ struct Conversation
             return COMPLETENESS_COMPLETE;
 
         auto const completeness = std::ranges::min(States | std::views::transform(&State::GetCompleteness));
-        std::vector<uint32> unique;
+        std::vector<int32> unique;
         unique.reserve(States.size());
         std::ranges::unique_copy(States | std::views::transform(&State::StateID), std::back_inserter(unique));
-        if (unique.size() != std::ranges::max(unique) + 1)
+        if (unique.size() != std::ranges::max(unique) + 1 + (std::ranges::min(unique) == -1 ? 1 : 0))
             return std::min(completeness, COMPLETENESS_PRESUMABLY_MISSING);
         return completeness;
     }

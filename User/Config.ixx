@@ -182,7 +182,7 @@ struct Config : ConfigBase<Config>
     std::string Notes;
     std::wstring BruteforceDictionary;
     std::set<Bookmark<GUID>> BookmarkedContentObjects;
-    std::map<uint32, std::map<uint32, std::string>> ConversationScriptedStartSituations;
+    std::map<uint32, std::map<int32, std::string>> ConversationScriptedStartSituations;
 
     std::map<uint32, Data::Content::TypeInfo> TypeInfo;
     std::map<std::string, Data::Content::TypeInfo::StructLayout> SharedTypes;

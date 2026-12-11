@@ -12,7 +12,7 @@ struct ConversationViewer : ViewerWithHistory<ConversationViewer, uint32, { ICON
 {
     TargetType ConversationID;
 
-    std::optional<uint32> EditingScriptedStartTransitionStateID;
+    std::optional<int32> EditingScriptedStartTransitionStateID;
     bool EditingScriptedStartTransitionFocus = false;
 
     ConversationViewer(uint32 id, bool newTab, TargetType conversationID) : Base(id, newTab), ConversationID(conversationID) { }

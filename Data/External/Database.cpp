@@ -94,7 +94,7 @@ void Database::CreateLoadOperations()
         });
     Load("ConversationStates",
         "GenID, StateID, TextID, SpeakerNameTextID, SpeakerPortraitOverrideFileID, Priority, Flags, Voting, Timeout, CostAmount, CostType, Unk",
-        [](uint32 GenID, uint32 StateID, uint32 TextID, uint32 SpeakerNameTextID, uint32 SpeakerPortraitOverrideFileID, uint32 Priority, uint32 Flags, uint32 Voting, uint32 Timeout, uint32 CostAmount, uint32 CostType, uint32 Unk)
+        [](uint32 GenID, int32 StateID, uint32 TextID, uint32 SpeakerNameTextID, uint32 SpeakerPortraitOverrideFileID, uint32 Priority, uint32 Flags, uint32 Voting, uint32 Timeout, uint32 CostAmount, uint32 CostType, uint32 Unk)
         {
             if ((int32)GenID < 0) return; // Manually purged
             Content::conversations[GenID].States.emplace(StateID, TextID, SpeakerNameTextID, SpeakerPortraitOverrideFileID, Priority, Flags, Voting, Timeout, CostAmount, CostType, Unk);
@@ -105,7 +105,7 @@ void Database::CreateLoadOperations()
         });
     Load("ConversationStateTransitions",
         "GenID, StateID, StateTextID, TransitionID, TextID, CostAmount, CostType, CostKarma, Diplomacy, Unk, Personality, Icon, SkillDefDataID",
-        [](uint32 GenID, uint32 StateID, uint32 StateTextID, int32 TransitionID, uint32 TextID, uint32 CostAmount, uint32 CostType, uint32 CostKarma, uint32 Diplomacy, uint32 Unk, uint32 Personality, uint32 Icon, uint32 SkillDefDataID)
+        [](uint32 GenID, int32 StateID, uint32 StateTextID, int32 TransitionID, uint32 TextID, uint32 CostAmount, uint32 CostType, uint32 CostKarma, uint32 Diplomacy, uint32 Unk, uint32 Personality, uint32 Icon, uint32 SkillDefDataID)
         {
             if ((int32)GenID < 0) return; // Manually purged
             for (auto& state : Content::conversations[GenID].States | std::views::filter([StateID, StateTextID](auto const& state) { return state.StateID == StateID && state.TextID == StateTextID; }))
@@ -117,7 +117,7 @@ void Database::CreateLoadOperations()
         });
     Load("ConversationStateTransitionTargets",
         "GenID, StateID, StateTextID, TransitionID, TransitionTextID, TargetStateID, Flags",
-        [](uint32 GenID, uint32 StateID, uint32 StateTextID, int32 TransitionID, uint32 TransitionTextID, int32 TargetStateID, uint32 Flags)
+        [](uint32 GenID, int32 StateID, uint32 StateTextID, int32 TransitionID, uint32 TransitionTextID, int32 TargetStateID, uint32 Flags)
         {
             if ((int32)GenID < 0) return; // Manually purged
             for (auto& state : Content::conversations[GenID].States | std::views::filter([StateID, StateTextID](auto const& state) { return state.StateID == StateID && state.TextID == StateTextID; }))
@@ -130,7 +130,7 @@ void Database::CreateLoadOperations()
         });
     Load("AgentConversation",
         "Time, MapSession, AgentX, AgentY, AgentZ, AgentFacing, ConversationGenID, ConversationStateID, ConversationStateTextID, ConversationStateTransitionID, ConversationStateTransitionTextID, Session, Map",
-        [](uint64 Time, uint32 MapSession, float AgentX, float AgentY, float AgentZ, float AgentFacing, uint32 ConversationGenID, uint32 ConversationStateID, uint32 ConversationStateTextID, int32 ConversationStateTransitionID, int32 ConversationStateTransitionTextID, uint32 Session, uint32 Map)
+        [](uint64 Time, uint32 MapSession, float AgentX, float AgentY, float AgentZ, float AgentFacing, uint32 ConversationGenID, int32 ConversationStateID, uint32 ConversationStateTextID, int32 ConversationStateTransitionID, int32 ConversationStateTransitionTextID, uint32 Session, uint32 Map)
         {
             auto& conversation = Content::conversations[ConversationGenID];
             conversation.Encounter = { Time, { AgentX, AgentY, AgentZ, AgentFacing }, Map, MapSession, Session };

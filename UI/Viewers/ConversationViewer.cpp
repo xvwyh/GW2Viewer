@@ -87,7 +87,7 @@ void ConversationViewer::Draw()
         I::SameLine(); I::Checkbox("Encounter Info", &drawEncounterInfo);
     }
 
-    auto drawState = [&](bool parentOpen, Content::Conversation::State const& state, std::set<uint32>& visitedStates, uint32& startingSpeakerNameTextID, auto& drawState) -> void
+    auto drawState = [&](bool parentOpen, Content::Conversation::State const& state, std::set<int32>& visitedStates, uint32& startingSpeakerNameTextID, auto& drawState) -> void
     {
         if (!startingSpeakerNameTextID)
             startingSpeakerNameTextID = state.SpeakerNameTextID;
@@ -136,7 +136,7 @@ void ConversationViewer::Draw()
             I::SetNextItemAllowOverlap();
             bool const open = I::TreeNodeEx(&state,
                 ImGuiTreeNodeFlags_SpanAllColumns | ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_FramePadding | (transitions.empty() ? ImGuiTreeNodeFlags_Leaf : !alreadyOpened ? ImGuiTreeNodeFlags_DefaultOpen : 0),
-                "<c=#4>[<c=#FFFF>%u</c>]</c><c=#%s><c=#8>%s</c><c=#4>%s</c></c>",
+                "<c=#4>[<c=#FFFF>%d</c>]</c><c=#%s><c=#8>%s</c><c=#4>%s</c></c>",
                 state.StateID,
                 isStart ? "0F0" : state.IsExit() ? "F00" : "FF0",
                 drawStateTypeIcons ? " " ICON_FA_CIRCLE : "", // !drawStateTypeIcons ? "" : isStart ? " " ICON_FA_CIRCLE_PLAY : state.IsExit() ? " " ICON_FA_CIRCLE_X : " " ICON_FA_CIRCLE_RIGHT,
@@ -144,9 +144,9 @@ void ConversationViewer::Draw()
 
             if (scoped::ItemTooltip())
             {
-                auto const drawImpl = [](char const* name, uint32 value, std::optional<uint32> def = { }, bool invert = false)
+                auto const drawImpl = [](char const* name, int32 value, std::optional<uint32> def = { }, bool invert = false)
                 {
-                    I::Text(!def || (value == *def ^ invert) ? "%s: %u" : "<c=#F00>%s: %u</c>", name, value);
+                    I::Text(!def || (value == *def ^ invert) ? "%s: %d" : "<c=#F00>%s: %d</c>", name, value);
                 };
                 #define draw(field, ...) drawImpl(#field, state.##field, __VA_ARGS__)
                 draw(StateID, { });
@@ -326,7 +326,7 @@ void ConversationViewer::Draw()
                     int32 const target = transition.Targets.begin()->TargetStateID;
 
                     I::SameLine(0, 0);
-                    if (EditingScriptedStartTransitionStateID.value_or(-2) == target)
+                    if (EditingScriptedStartTransitionStateID.value_or(-2000) == target)
                     {
                         auto& situation = G::Config.ConversationScriptedStartSituations[ConversationID][target];
                         I::SetNextItemWidth(-FLT_MIN);
@@ -373,9 +373,9 @@ void ConversationViewer::Draw()
                 }
                 if (!foundTarget && transitionOpen)
                 {
-                    if (I::TreeNodeEx(&target.TargetStateID, ImGuiTreeNodeFlags_SpanAllColumns | ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_Leaf, std::format("<c=#{0}4>[<c=#{0}F>{1}</c>] {2}</c>", target.TargetStateID == -1 ? "F80" : "F00", target.TargetStateID, target.TargetStateID == -1 ? "Conversation ended without transition" : "Target state missing").c_str()))
+                    if (I::TreeNodeEx(&target.TargetStateID, ImGuiTreeNodeFlags_SpanAllColumns | ImGuiTreeNodeFlags_SpanFullWidth | ImGuiTreeNodeFlags_FramePadding | ImGuiTreeNodeFlags_Leaf, std::format("<c=#{0}4>[<c=#{0}F>{1}</c>] {2}</c>", target.TargetStateID == -1000 ? "F80" : "F00", target.TargetStateID, target.TargetStateID == -1000 ? "Conversation ended without transition" : "Target state missing").c_str()))
                         I::TreePop();
-                    if (target.TargetStateID != -1)
+                    if (target.TargetStateID != -1000)
                         Controls::CompletionMargin(Content::Conversation::COMPLETENESS_PRESUMABLY_MISSING);
                 }
             }
@@ -390,8 +390,8 @@ void ConversationViewer::Draw()
         I::TreePop();
     };
 
-    std::set<uint32> visitedStates;
-    uint32 nextExpectedStateID = 0;
+    std::set<int32> visitedStates;
+    int32 nextExpectedStateID = 0;
     if (scoped::WithStyleVar(ImGuiStyleVar_CellPadding, { I::GetStyle().FramePadding.x, 0 }))
     if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, 0)) // TODO: Remove after table
     if (scoped::WithStyleVar(ImGuiStyleVar_IndentSpacing, 16))
