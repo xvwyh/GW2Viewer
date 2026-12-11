@@ -108,6 +108,8 @@ std::string DurationLong(std::chrono::duration<Rep, Period> duration)
     constexpr std::tuple units { years(1), months(1), days(1), 1h, 1min, 1s, 1ms, 1us, 1ns };
 
     std::string result;
+    if (duration.count() < 0)
+        result = "-";
 
     auto suffix = Visitor::Overloaded
     {
@@ -123,9 +125,9 @@ std::string DurationLong(std::chrono::duration<Rep, Period> duration)
     {
         if constexpr (std::ratio_less_equal_v<Period, typename T::period>)
         {
-            if (auto const val = duration_cast<T>(duration); val.count() > 0)
+            if (auto const val = duration_cast<T>(duration); val.count() != 0)
             {
-                result += std::format("{} {} ", val.count(), suffix(val, unit));
+                result += std::format("{} {} ", std::abs(val.count()), suffix(val, unit));
                 duration -= val;
             }
         }
@@ -146,6 +148,8 @@ std::string DurationShort(std::chrono::duration<Rep, Period> duration)
     constexpr std::tuple units { years(1), months(1), days(1), 1h, 1min, 1s, 1ms, 1us, 1ns };
 
     std::string result;
+    if (duration.count() < 0)
+        result = "-";
 
     auto suffix = Visitor::Overloaded
     {
@@ -158,9 +162,9 @@ std::string DurationShort(std::chrono::duration<Rep, Period> duration)
     {
         if constexpr (std::ratio_less_equal_v<Period, typename T::period>)
         {
-            if (auto const val = duration_cast<T>(duration); val.count() > 0)
+            if (auto const val = duration_cast<T>(duration); val.count() != 0)
             {
-                result += std::format("{}{} ", val.count(), suffix(unit));
+                result += std::format("{}{} ", std::abs(val.count()), suffix(unit));
                 duration -= val;
             }
         }

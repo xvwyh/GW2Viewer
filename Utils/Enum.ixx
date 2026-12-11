@@ -1,6 +1,11 @@
+module;
+#include "Utils/Scan.h"
+
 export module GW2Viewer.Utils.Enum;
 import GW2Viewer.Utils.ConstString;
+import GW2Viewer.Utils.Scan;
 import std;
+import magic_enum;
 
 namespace GW2Viewer
 {
@@ -75,5 +80,22 @@ struct std::formatter<T, CharT>
         if (!*name)
             return std::format_to(ctx.out(), format.get<CharT>(), std::to_underlying(e));
         return ranges::transform(std::string_view(name), ctx.out(), [](auto const c) -> wchar_t { return c; }).out;
+    }
+};
+
+template<GW2Viewer::Enumeration T>
+struct scn::scanner<T> : empty_parser
+{
+    template <typename Context>
+    error scan(T& e, Context& ctx)
+    {
+        if (std::basic_string<typename Context::char_type> str(std::from_range, ctx.range()); auto value = magic_enum::enum_cast<T>(str))
+        {
+            e = *value;
+            static constexpr GW2Viewer::ConstString format = "{}";
+            return scan_usertype(ctx, format.get<typename Context::char_type>(), str);
+        }
+
+        return error(error::invalid_scanned_value, "Invalid enum name");
     }
 };

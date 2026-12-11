@@ -273,6 +273,7 @@
     <ClCompile Include="UI\Windows\FileExport.ixx" />
     <ClCompile Include="UI\Windows\ListContentValues.ixx" />
     <ClCompile Include="UI\Windows\MigrateContentTypes.ixx" />
+    <ClCompile Include="UI\Windows\MsgLog.ixx" />
     <ClCompile Include="UI\Windows\Notes.ixx" />
     <ClCompile Include="UI\Windows\Parse.ixx" />
     <ClCompile Include="UI\Windows\Settings.ixx" />

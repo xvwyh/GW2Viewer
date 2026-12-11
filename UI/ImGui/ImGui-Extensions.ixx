@@ -68,7 +68,7 @@ bool CheckboxButton(char const* text, bool& checked, char const* tooltip, ImVec2
         checked ^= true;
     return changed;
 }
-bool CheckboxButton(char const* text, bool& checked, char const* tooltip, float const& size = { }) { return CheckboxButton(text, checked, tooltip, { size, size }); }
+bool CheckboxButton(char const* text, bool& checked, char const* tooltip, float size) { return CheckboxButton(text, checked, tooltip, { size, size }); }
 
 bool ComboItem(const char* label, bool selected = false, ImGuiSelectableFlags flags = 0, const ImVec2& size = ImVec2(0, 0))
 {
@@ -108,11 +108,13 @@ auto InputTextUTF8(char const* label, auto& container, auto const& key, std::wst
 
 void RightAlignedText(ImRect rect, std::string_view text)
 {
-    RenderTextClipped(rect.Min + ImVec2(0, GetCurrentWindow()->DC.CurrLineTextBaseOffset), rect.Max, text.data(), text.data() + text.size(), nullptr, { 1.0f, 0.0f }, &rect);
+    RenderTextClipped(rect.Min + ImVec2(0, GetCurrentWindow()->DC.CurrLineTextBaseOffset), rect.Max, text.data(), text.data() + text.size(), nullptr, { 1.0f, 0.0f });
 }
 void RightAlignedText(ImVec2 size, std::string_view text)
 {
-    auto const avail = GetContentRegionAvail();
+    auto avail = GetContentRegionAvail();
+    if (auto const table = GetCurrentTable(); table && table->Flags & ImGuiTableFlags_ScrollY)
+        avail.y = FLT_MAX;
     RightAlignedText(ImRect { GetCursorScreenPos(), GetCursorScreenPos() + CalcItemSize(size, avail.x, avail.y) }, text);
 }
 void RightAlignedText(std::string_view text)

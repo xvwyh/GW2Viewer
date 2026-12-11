@@ -26,9 +26,11 @@ using Years = std::chrono::years;
 
 using Timestamp = time_t;
 using TimestampMs = int64;
+using TimestampUs = int64;
 
 using Clock = std::chrono::system_clock;
 using Point = Clock::time_point;
+using PointUs = decltype(std::chrono::floor<Us>(Point { }));
 using PointMs = decltype(std::chrono::floor<Ms>(Point { }));
 using PointSecs = decltype(std::chrono::floor<Secs>(Point { }));
 using Duration = Clock::duration;
@@ -49,9 +51,12 @@ PrecisePoint PreciseNow() { return PreciseClock::now(); }
 template<typename Dur, typename Clock, typename FromDur> std::chrono::time_point<Clock, Dur> Cast(std::chrono::time_point<Clock, FromDur> time) { return std::chrono::floor<Dur>(time); }
 template<typename Dur, typename Rep, typename Ratio> Dur Cast(std::chrono::duration<Rep, Ratio> duration) { return std::chrono::duration_cast<Dur>(duration); }
 
+template<typename Rep, typename Ratio> Us ToUs(std::chrono::duration<Rep, Ratio> duration) { return Cast<Us>(duration); }
 template<typename Rep, typename Ratio> Ms ToMs(std::chrono::duration<Rep, Ratio> duration) { return Cast<Ms>(duration); }
 template<typename Rep, typename Ratio> Secs ToSecs(std::chrono::duration<Rep, Ratio> duration) { return Cast<Secs>(duration); }
 
+auto ToUs(Point time) { return Cast<Us>(time); }
+auto ToUs(LocalPoint time) { return Cast<Us>(time); }
 auto ToMs(Point time) { return Cast<Ms>(time); }
 auto ToMs(LocalPoint time) { return Cast<Ms>(time); }
 auto ToSecs(Point time) { return Cast<Secs>(time); }
@@ -71,6 +76,9 @@ PointSecs FromTimestamp(Timestamp time) { return ToSecs(Clock::from_time_t(time)
 
 TimestampMs ToTimestampMs(Point time) { return ToMs(time.time_since_epoch()).count(); }
 Point FromTimestampMs(TimestampMs ms) { return Point { Ms { ms } }; }
+
+TimestampUs ToTimestampUs(Point time) { return ToUs(time.time_since_epoch()).count(); }
+Point FromTimestampUs(TimestampUs ms) { return Point { Us { ms } }; }
 
 auto GetCurrentZone() { static auto zone = std::chrono::current_zone(); return zone; }
 LocalPoint ToLocal(Point time)
