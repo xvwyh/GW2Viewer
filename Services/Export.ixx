@@ -1,10 +1,14 @@
 export module GW2Viewer.Services.Export;
 import GW2Viewer.Common;
+import GW2Viewer.Common.Time;
 import GW2Viewer.Data.Archive;
 import GW2Viewer.Data.Game;
 import GW2Viewer.Data.Texture;
+import GW2Viewer.Services.DragDrop;
+import GW2Viewer.Services.Shell;
 import GW2Viewer.User.Config;
 import GW2Viewer.UI.ImGui;
+import GW2Viewer.UI.Notifications;
 import GW2Viewer.UI.Windows.Settings;
 import std;
 #include "Macros.h"
@@ -93,6 +97,19 @@ struct Export
     {
         create_directories(path.parent_path());
         std::ofstream(path, std::ios::binary).write((char const*)data.data(), data.size());
+        G::Notifications.AddTimed(10s, {
+            .Type = UI::Notification::Types::Success,
+            .Text = std::format("File exported:\n{}", absolute(path).string()),
+            .Draw = [path = absolute(path)](UI::Notification::Handle handle)
+            {
+                if (I::Button(ICON_FA_FILE " Open or Drag"))
+                    G::Services::Shell.OpenFile(path);
+                G::Services::DragDrop.DragFile(path);
+                I::SameLine();
+                if (I::Button(ICON_FA_FOLDER " Open Folder"))
+                    G::Services::Shell.OpenFileFolder(path);
+            },
+        });
         return true;
     }
 };

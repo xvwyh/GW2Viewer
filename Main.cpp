@@ -9,6 +9,7 @@
 
 import GW2Viewer.Data.Game;
 import GW2Viewer.Services.CrashHandler;
+import GW2Viewer.Services.DragDrop;
 import GW2Viewer.Services.Graphics;
 import GW2Viewer.UI.Manager;
 import GW2Viewer.User.ConfigRegistry;
@@ -23,7 +24,11 @@ void Render()
     ImGui::NewFrame();
     ImGuizmo::BeginFrame();
 
+    G::Services::DragDrop.BeginFrame();
+
     G::UI.Update();
+
+    G::Services::DragDrop.Render();
 
     // Rendering
     ImGui::Render();
@@ -88,7 +93,7 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int n
 {
     using namespace GW2Viewer;
 
-    CoInitializeEx(nullptr, COINIT_MULTITHREADED);
+    //CoInitializeEx(nullptr, COINIT_MULTITHREADED);
 
     // Create application window
     WNDCLASSEX wc =
@@ -131,6 +136,7 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int n
     User::ConfigRegistry::Load();
     G::UI.Load();
     G::Services::CrashHandler.Start();
+    G::Services::DragDrop.Start(hwnd);
 
     // Main loop
     MSG msg;
@@ -159,11 +165,12 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int n
     ImGui_ImplWin32_Shutdown();
     ImGui::DestroyContext();
 
+    G::Services::DragDrop.Stop();
     G::Services::Graphics.Stop();
     DestroyWindow(hwnd);
     UnregisterClass(_T("GW2Viewer Window"), wc.hInstance);
 
-    CoUninitialize();
+    //CoUninitialize();
 
     return 0;
 }

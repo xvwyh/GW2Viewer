@@ -174,6 +174,21 @@ struct DisableMarkup : ScopeWrapper<DisableMarkup>
     DisableMarkup() noexcept;
     static void dtor() noexcept;
 };
+struct DragDropSource : ScopeWrapper<DragDropSource>
+{
+    DragDropSource(ImGuiDragDropFlags_ flags) noexcept : ScopeWrapper(ImGui::BeginDragDropSource(flags)) { }
+    static void dtor() noexcept { ImGui::EndDragDropSource(); }
+};
+struct DragDropTarget : ScopeWrapper<DragDropTarget>
+{
+    DragDropTarget() noexcept : ScopeWrapper(ImGui::BeginDragDropTarget()) { }
+    static void dtor() noexcept { ImGui::EndDragDropTarget(); }
+};
+struct DragDropTargetCustom : ScopeWrapper<DragDropTargetCustom>
+{
+    DragDropTargetCustom(ImRect const& bb, ImGuiID id) noexcept : ScopeWrapper(ImGui::BeginDragDropTargetCustom(bb, id)) { }
+    static void dtor() noexcept { ImGui::EndDragDropTarget(); }
+};
 
 }
 
