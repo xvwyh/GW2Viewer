@@ -4,20 +4,18 @@ module;
 export module GW2Viewer.User.Config;
 import GW2Viewer.Common;
 import GW2Viewer.Common.GUID;
-import GW2Viewer.Common.JSON;
 import GW2Viewer.Common.Time;
 import GW2Viewer.Data.Content;
+import GW2Viewer.User.ConfigBase;
 import std;
 #include "Macros.h"
 
 export namespace GW2Viewer::User
 {
 
-struct Config
+struct Config : ConfigBase<Config>
 {
-    bool Load();
-    bool Save(bool crash = false);
-    bool Backup(std::wstring_view suffix);
+    Config() : ConfigBase("Config", "config.json") { }
 
     template<typename T>
     struct Bookmark
@@ -219,7 +217,13 @@ struct Config
         , ContentObjectNames
         , LastNumContentTypes
     )
-    void FinishLoading()
+
+    void BeforeSaving() override
+    {
+        std::erase_if(ContentNamespaceNames, [](auto const& pair) { return pair.second.empty(); });
+        std::erase_if(ContentObjectNames, [](auto const& pair) { return pair.second.empty(); });
+    }
+    void AfterLoading() override
     {
     }
 };

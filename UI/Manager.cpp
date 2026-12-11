@@ -26,6 +26,7 @@ import GW2Viewer.UI.Windows.Parse;
 import GW2Viewer.UI.Windows.Settings;
 import GW2Viewer.UI.Windows.Window;
 import GW2Viewer.User.Config;
+import GW2Viewer.User.ConfigRegistry;
 import GW2Viewer.Utils.Base64;
 import std;
 import magic_enum;
@@ -239,9 +240,9 @@ void Manager::Update()
         if (scoped::Menu("Config"))
         {
             if (I::MenuItem("Load"))
-                G::Config.Load();
+                User::ConfigRegistry::Load();
             if (I::MenuItem("Save"))
-                G::Config.Save();
+                User::ConfigRegistry::Save();
         }
         if (scoped::Menu("Viewers"))
         {

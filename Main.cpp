@@ -11,7 +11,7 @@ import GW2Viewer.Data.Game;
 import GW2Viewer.Services.CrashHandler;
 import GW2Viewer.Services.Graphics;
 import GW2Viewer.UI.Manager;
-import GW2Viewer.User.Config;
+import GW2Viewer.User.ConfigRegistry;
 import GW2Viewer.UI.ImGui.ImGuizmo;
 
 void Render()
@@ -74,7 +74,7 @@ LRESULT WINAPI WndProc(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam)
             return 0;
         break;
     case WM_CLOSE:
-        if (!G::Config.Save())
+        if (!User::ConfigRegistry::Save())
             return 0;
         break;
     case WM_DESTROY:
@@ -128,7 +128,7 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int n
     ImGui_ImplWin32_Init(hwnd);
     ImGui_ImplDX11_Init(G::Services::Graphics.Device, G::Services::Graphics.Context);
 
-    G::Config.Load();
+    User::ConfigRegistry::Load();
     G::UI.Load();
     G::Services::CrashHandler.Start();
 
@@ -151,7 +151,7 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int n
     }
 
     G::UI.Unload();
-    //G::Config.Save();
+    //User::ConfigRegistry::Save();
 
     G::Game.Texture.StopLoading();
 

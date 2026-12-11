@@ -277,8 +277,9 @@
     <ClCompile Include="UI\Windows\Window.ixx" />
     <ClCompile Include="User\ArchiveIndex.cpp" />
     <ClCompile Include="User\ArchiveIndex.ixx" />
-    <ClCompile Include="User\Config.cpp" />
     <ClCompile Include="User\Config.ixx" />
+    <ClCompile Include="User\ConfigBase.ixx" />
+    <ClCompile Include="User\ConfigRegistry.ixx" />
     <ClCompile Include="User\ContentIndex.ixx" />
     <ClCompile Include="User\User.ixx" />
     <ClCompile Include="Utils\Async.ixx" />

@@ -1,6 +1,6 @@
 export module GW2Viewer.Services.CrashHandler;
 import GW2Viewer.Common.Time;
-import GW2Viewer.User.Config;
+import GW2Viewer.User.ConfigRegistry;
 import std;
 import <csignal>;
 import <Windows.h>;
@@ -45,7 +45,7 @@ private:
         if (static std::atomic_flag handled { }; handled.test_and_set())
             return;
 
-        try { G::Config.Save(true); }
+        try { User::ConfigRegistry::Save(true); }
         catch (...) { }
 
         try { std::ofstream(std::format("crash-{:%F_%H-%M-%S}.log", Time::Now())) << std::stacktrace::current(); }
