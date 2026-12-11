@@ -334,6 +334,7 @@ void Manager::Update()
             if (open && defaultDock == center && (!m_currentViewer || I::IsWindowFocused(ImGuiHoveredFlags_ChildWindows) || reselectCurrentViewerInDockID && reselectCurrentViewerInDockID == viewer->ImGuiWindow->DockId) && viewer->ImGuiWindow->TabId == I::GetWindowDockNode()->SelectedTabId)
                 m_currentViewer = viewer.get();
 
+            viewer->Update();
             if (visible)
                 viewer->Draw();
             I::End();
@@ -353,11 +354,20 @@ void Manager::Update()
                 needReselectCurrentViewerInDockID = (*toRemove)->ImGuiWindow->DockId;
             }
 
-            viewers.erase(std::ranges::find(viewers, *toRemove));
+            auto const itr = std::ranges::find(viewers, *toRemove);
+            if ((*toRemove)->CanDelete())
+                viewers.erase(itr);
+            else
+                m_viewersPendingDeletion.splice(m_viewersPendingDeletion.end(), viewers, itr);
         }
     };
     drawViewers(m_listViewers, left);
     drawViewers(m_viewers, center);
+    std::erase_if(m_viewersPendingDeletion, [](std::unique_ptr<Viewers::Viewer> const& viewer)
+    {
+        viewer->Update();
+        return viewer->CanDelete();
+    });
 
     G::Notifications.Draw();
     G::Game.Texture.UploadToGPU();

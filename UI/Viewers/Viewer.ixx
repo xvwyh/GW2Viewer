@@ -23,6 +23,8 @@ struct Viewer
     virtual ~Viewer() = default;
 
     virtual std::string Title() = 0;
+    virtual bool CanDelete() { return true; }
+    virtual void Update() { }
     virtual void Draw() = 0;
 
 protected:

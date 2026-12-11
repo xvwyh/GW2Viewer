@@ -104,6 +104,7 @@ private:
 
     std::list<std::unique_ptr<Viewers::Viewer>> m_listViewers;
     std::list<std::unique_ptr<Viewers::Viewer>> m_viewers;
+    std::list<std::unique_ptr<Viewers::Viewer>> m_viewersPendingDeletion;
     Viewers::Viewer* m_currentViewer = nullptr;
     uint32 m_nextViewerID = 0;
 };
