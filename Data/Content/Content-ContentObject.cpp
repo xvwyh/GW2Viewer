@@ -19,6 +19,11 @@ void ContentObject::AddReference(ContentObject& target, Reference::Types type)
     if (Reference reference { this, type }; !std::ranges::contains(target.IncomingReferences, reference))
         target.IncomingReferences.emplace_back(reference);
 }
+void ContentObject::AddFileReference(uint32 fileID)
+{
+    if (!std::ranges::contains(OutgoingFileReferences, fileID))
+        OutgoingFileReferences.emplace_back(fileID);
+}
 
 void ContentObject::Finalize() const
 {

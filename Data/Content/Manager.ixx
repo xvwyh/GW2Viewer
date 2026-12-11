@@ -117,8 +117,16 @@ public:
         for (auto const& [source, targets] : m_references)
         {
             auto* sourceObject = GetByDataPointerMutable(source);
-            for (auto const& target : targets)
+            auto& [contentTargets, fileTargets] = targets;
+            for (auto const& target : contentTargets)
                 sourceObject->AddReference(*GetByDataPointerMutable(target), ContentObject::Reference::Types::All);
+            for (auto const& target : fileTargets)
+            {
+                auto const fileID = (uint32)target;
+                sourceObject->AddFileReference(fileID);
+                if (auto& refs = m_fileReferences[fileID]; !std::ranges::contains(refs, sourceObject))
+                    refs.emplace_back(sourceObject);
+            }
             ++progress;
         }
 
@@ -181,6 +189,8 @@ public:
     [[nodiscard]] auto GetByName(std::wstring_view name) const { return AreObjectsLoaded() ? Utils::Container::Find(m_objectsByName, name) : nullptr; }
     [[nodiscard]] auto GetNamespacesByName(std::wstring_view name) const { return AreNamespacesLoaded() ? Utils::Container::Find(m_namespacesByName, name) : nullptr; }
 
+    [[nodiscard]] auto GetFileReferences(uint32 fileID) const { return AreObjectsLoaded() ? Utils::Container::Find(m_fileReferences, fileID) : nullptr; }
+
 private:
     bool m_loaded = false;
     uint32 m_firstContentFileID = 1282830;
@@ -202,6 +212,8 @@ private:
 
     std::unordered_map<std::wstring_view, std::vector<ContentObject*>> m_objectsByName;
     std::unordered_map<std::wstring_view, std::vector<ContentNamespace*>> m_namespacesByName;
+
+    std::unordered_map<uint32, std::vector<ContentObject*>> m_fileReferences;
 
     [[nodiscard]] ContentNamespace* GetNamespaceMutable(uint32 index) const { return m_namespaces.at(index); }
     [[nodiscard]] ContentObject* GetByDataPointerMutable(byte const* ptr) const { if (auto const object = Utils::Container::Find(m_objectsByDataPointer, ptr)) return *object; return nullptr; }
@@ -304,6 +316,7 @@ private:
                 {
                     *(byte**)&data[relocOffset] = (byte*)((Pack::FileReference)fileRefs[*(size_t*)&data[relocOffset]]).GetFileID();
                     memset(&usedBytesMap[relocOffset], 0xFF, sizeof(void*));
+                    AddReference(*(byte**)&data[relocOffset], true);
                 }
 
                 #ifdef NATIVE
@@ -515,19 +528,20 @@ private:
     }
 
     std::set<byte const*> m_contentDataPointers;
-    std::map<byte const*, std::set<byte const*>> m_references;
-    void AddReference(byte const* const& target)
+    std::map<byte const*, std::tuple<std::set<byte const*>, std::set<byte const*>>> m_references;
+    void AddReference(byte const* const& target, bool file = false)
     {
-        if (!m_contentDataPointers.contains(target))
+        if (!file && !m_contentDataPointers.contains(target))
             return;
 
         auto current = m_contentDataPointers.lower_bound((byte const*)&target);
         if (current == m_contentDataPointers.end())
-            current = --m_contentDataPointers.end();
+            --current;
         if (*current > (byte const*)&target)
             --current;
 
-        m_references[*current].emplace(target);
+        auto& [contentTargets, fileTargets] = m_references[*current];
+        (file ? fileTargets : contentTargets).emplace(target);
     }
 };
 

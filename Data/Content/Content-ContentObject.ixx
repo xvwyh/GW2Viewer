@@ -38,7 +38,9 @@ struct ContentObject
     };
     std::vector<Reference> OutgoingReferences;
     std::vector<Reference> IncomingReferences;
+    std::vector<uint32> OutgoingFileReferences;
     void AddReference(ContentObject& target, Reference::Types type);
+    void AddFileReference(uint32 fileID);
 
     uint32 const ContentFileEntryOffset;
     std::set<size_t> const* const ContentFileEntryBoundaries;

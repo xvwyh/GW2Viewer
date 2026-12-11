@@ -335,11 +335,17 @@ struct FileListViewer : ListViewer<FileListViewer, { ICON_FA_FILE " Files", "Fil
             .Width = 40,
             .NoHeaderWidth = true,
             .PreferSortDescending = true,
-            .Filter = [](File const& file) { return G::Game.ReferencedFiles.contains(file.ID) ? 1u : 0u; },
+            .Filter = [](File const& file)
+            {
+                auto contentRefs = G::Game.Content.GetFileReferences(file.ID);
+                return G::Game.ReferencedFiles.contains(file.ID) + (contentRefs ? contentRefs->size() : 0);
+            },
             .Draw = [this](DrawContext const& context)
             {
-                if (G::Game.ReferencedFiles.contains(context.File.ID))
-                    I::TextColored({ 0, 0.5f, 1, 1 }, ICON_FA_ARROW_LEFT "EXE");
+                uint32 exeRefs = G::Game.ReferencedFiles.contains(context.File.ID);
+                auto contentRefs = G::Game.Content.GetFileReferences(context.File.ID);
+                if (exeRefs || contentRefs)
+                    I::TextColored(I::ColorConvertU32ToFloat4(exeRefs ? 0xFFFF8000 : 0xFF00FF00), contentRefs ? std::format(ICON_FA_ARROW_LEFT "{}", exeRefs + contentRefs->size()).c_str() : ICON_FA_ARROW_LEFT "EXE");
             },
         });
 
