@@ -192,21 +192,21 @@ void Bone::UpdateBuffers()
     static constexpr Vector4 color { 0.8f, 0.85f, 0.9f, 1.0f }, colorAlt { 0.7f, 0.75f, 0.8f, 1.0f };
     m_vertices =
     {
-        { .Position = { 0,  0,  0 }, .Color = color },
+        { .Position = { t,  0,  t }, .Color = color },
         { .Position = { t,  t,  0 }, .Color = color },
-        { .Position = { t,  0,  t }, .Color = color },
+        { .Position = { 0,  0,  0 }, .Color = color },
 
-        { .Position = { t,  0,  t }, .Color = colorAlt },
-        { .Position = { t,  t,  0 }, .Color = colorAlt },
         { .Position = { l,  0,  0 }, .Color = colorAlt },
-
-        { .Position = { 0,  0,  0 }, .Color = colorAlt },
+        { .Position = { t,  t,  0 }, .Color = colorAlt },
         { .Position = { t,  0,  t }, .Color = colorAlt },
-        { .Position = { t, -t,  0 }, .Color = colorAlt },
 
-        { .Position = { t, -t,  0 }, .Color = color },
-        { .Position = { t,  0,  t }, .Color = color },
+        { .Position = { t, -t,  0 }, .Color = colorAlt },
+        { .Position = { t,  0,  t }, .Color = colorAlt },
+        { .Position = { 0,  0,  0 }, .Color = colorAlt },
+
         { .Position = { l,  0,  0 }, .Color = color },
+        { .Position = { t,  0,  t }, .Color = color },
+        { .Position = { t, -t,  0 }, .Color = color },
 
         { .Position = { 0,  0,  0 }, .Color = colorAlt },
         { .Position = { t,  t,  0 }, .Color = colorAlt },
@@ -225,8 +225,11 @@ void Bone::UpdateBuffers()
         { .Position = { l,  0,  0 }, .Color = colorAlt },
     };
     if (m_length < 0)
+    {
+        std::ranges::reverse(m_vertices);
         for (auto& vertex : m_vertices)
             vertex.Position.x *= -1.0f;
+    }
     m_vertexBuffer = G::Services::Graphics.CreateVertexBuffer(m_vertices);
 
     auto const thickness = GetBoneThickness();
