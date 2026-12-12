@@ -1,3 +1,6 @@
+module;
+#include <cstdint> // Workaround for MSVC not finding integral typedefs when imported from std module
+
 export module GW2Viewer.Common;
 import std;
 
