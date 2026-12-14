@@ -831,7 +831,7 @@ struct PackFileChunkPreview<fcc::MODL> : RegisterPackFileChunkPreview<fcc::MODL>
         if (!Loaded)
         {
             Loaded = true;
-            Model.Load(chunk.File);
+            Model.Load(chunk.File, { .FileID = viewer.File.ID });
         }
         Model.Draw({
             .UI = true,

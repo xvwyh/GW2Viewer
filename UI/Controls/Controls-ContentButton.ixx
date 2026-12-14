@@ -57,6 +57,10 @@ void ContentButton(Data::Content::ContentObject const* content, void const* id, 
     }
     while (size.x > I::GetContentRegionAvail().x && condense.Condense());
 
+    // Special case if only the text icon was requested, to ensure the button will have a predictable size
+    if (options.HideContentIcon && options.HideContentType && options.HideContentName && !options.Icon.empty())
+        size.x = I::GetFrameHeight();
+
     auto const pos = I::GetCursorScreenPos();
     if (G::UI.Hovered.Object.Is(content))
         I::PushStyleColor(ImGuiCol_Button, I::GetColorU32(ImGuiCol_ButtonHovered));

@@ -22,12 +22,17 @@ Scene::Scene(Scene* scene, std::string_view name): SceneObject(scene, name)
         .Format = DXGI_FORMAT_R8G8B8A8_UNORM, .SampleDesc = { 1, 0 },
         .Usage = D3D11_USAGE_IMMUTABLE, .BindFlags = D3D11_BIND_SHADER_RESOURCE
     };
-    uint32 const whitePixel = 0xFFFFFFFF;
-    D3D11_SUBRESOURCE_DATA data { &whitePixel, sizeof(whitePixel), 0 };
+    uint32 const blackPixel = 0x00000000;
+    D3D11_SUBRESOURCE_DATA data { &blackPixel, sizeof(blackPixel), 0 };
     ComPtr<ID3D11Texture2D> tex;
     auto const device = G::Services::Graphics.Device;
     device->CreateTexture2D(&desc, &data, &tex);
-    device->CreateShaderResourceView(tex.Get(), nullptr, &m_dummyTextureDiffuse);
+    device->CreateShaderResourceView(tex.Get(), nullptr, &m_dummyTextureBlack);
+
+    uint32 const whitePixel = 0xFFFFFFFF;
+    data = { &whitePixel, sizeof(whitePixel), 0 };
+    device->CreateTexture2D(&desc, &data, &tex);
+    device->CreateShaderResourceView(tex.Get(), nullptr, &m_dummyTextureWhite);
 
     uint32 const flatNormal = 0xFFFF8080;
     data.pSysMem = &flatNormal;

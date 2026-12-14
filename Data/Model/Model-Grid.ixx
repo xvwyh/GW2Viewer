@@ -16,7 +16,6 @@ struct Grid : SceneObject
 private:
     uint32 m_size = 0;
     float m_spacing = 0;
-    bool m_visible = true;
 
     Graphics::Buffer m_vertexBuffer;
     Graphics::Buffer m_constantBuffer;

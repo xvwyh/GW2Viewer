@@ -6,6 +6,7 @@ import GW2Viewer.Common.Token32;
 import GW2Viewer.Common.Token64;
 import GW2Viewer.Data.Pack;
 import GW2Viewer.UI.ImGui;
+import GW2Viewer.Utils;
 import GW2Viewer.Utils.Scan;
 import directxtk;
 import <boost/container/small_vector.hpp>;
@@ -156,7 +157,7 @@ public:
     [[nodiscard]] operator T const*() const { return (T const*)GetPointer(); }
     template<typename T>
     [[nodiscard]] operator T*() const { return (T*)GetPointer(); }
-    template<std::integral T>
+    template<typename T> requires std::integral<T> || is_specialization_of_v<T, std::bitset>
     [[nodiscard]] operator T() const
     {
         switch (GetElementField().UnderlyingType)
@@ -193,6 +194,7 @@ public:
             default: throw std::exception("FieldIterator::operator T()<[2]> called for a field of non-array type");
         }
     }
+    [[nodiscard]] operator ImVec2i() const { std::array<int, 2> array = *this; return { array[0], array[1] }; }
     [[nodiscard]] operator ImVec2() const { std::array<float, 2> array = *this; return { array[0], array[1] }; }
     [[nodiscard]] operator Vector2() const { std::array<float, 2> array = *this; return { array[0], array[1] }; }
     template<typename T> requires std::integral<T> || std::floating_point<T>

@@ -27,6 +27,7 @@ struct LoadTextureOptions
     std::span<byte const> DataSource;
     std::filesystem::path ExportPath;
     bool NoUnload = false;
+    bool KeepPixelsOnCPU = false;
     bool BlockUntilLoaded = false; // Make sure the call comes from an async thread when using this
 };
 
@@ -35,6 +36,8 @@ struct TextureEntry : std::enable_shared_from_this<TextureEntry>
     uint32 FileID;
     std::string Format;
     std::vector<byte> Data;
+    uint32 Width = 0;
+    uint32 Height = 0;
     LoadTextureOptions Options;
 
     enum class TextureLoadingStates

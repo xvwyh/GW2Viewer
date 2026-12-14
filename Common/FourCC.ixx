@@ -102,6 +102,7 @@ export enum class fcc : uint32
     FourCC(BIDX),
     FourCC(MFST),
     FourCC(mfst),
+    FourCC(comp),
 };
 #undef FourCC
 

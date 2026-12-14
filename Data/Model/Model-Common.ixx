@@ -138,12 +138,16 @@ struct ObjectConstantBuffer
 {
     Matrix World;
     Matrix WorldInvertedTransposed = World.Invert();
+    uint32 HasColorShift0 : 1 = false;
+    uint32 HasColorShift1 : 1 = false;
+    uint32 HasColorShift2 : 1 = false;
+    uint32 HasColorShift3 : 1 = false;
     uint32 HighlightObject : 1 = false;
     float Padding0;
-    float Padding1;
-    float Padding2;
+    Token64 MaterialToken;
 
     Matrix BoneTransforms[MAX_BONES];
+    std::array<Matrix, 4> ColorShifts;
 };
 static_assert(!(sizeof(ObjectConstantBuffer) % 16));
 

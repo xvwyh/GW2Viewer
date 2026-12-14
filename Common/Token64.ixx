@@ -4,20 +4,19 @@ import std;
 import <cctype>;
 import <boost/container/small_vector.hpp>;
 
-export namespace GW2Viewer
-{
+export namespace GW2Viewer { class Token64; }
+template<> struct std::hash<GW2Viewer::Token64>;
 
-class Token64
+class GW2Viewer::Token64
 {
     uint64 m_data;
 
 public:
-    Token64() { }
+    Token64() : m_data(0) { }
     Token64(uint64 data) : m_data(data) { }
     Token64(std::string_view string) : Token64(FromString(string)) { }
     Token64(char const* string) : Token64(std::string_view(string)) { }
 
-    [[nodiscard]] bool empty() const { return !m_data; }
     [[nodiscard]] byte GetNumber() const { return m_data >> 60; }
     [[nodiscard]] Token64 GetTokenWithoutNumber() const { return m_data & 0xFFFFFFFFFFFFFFF; }
 
@@ -50,7 +49,7 @@ public:
             len -= 2;
         }
 
-        for (int i = len - 1; i >= 0; --i)
+        for (int i = std::min(11, len - 1); i >= 0; --i)
         {
             token <<= 5;
             if (auto const c = string[i]; c >= 'A' && c <= 'Z')
@@ -64,7 +63,17 @@ public:
         return token;
     }
 
+    operator bool() const { return m_data; }
+    bool operator==(Token64 const&) const = default;
     auto operator<=>(Token64 const&) const = default;
+    friend struct std::hash<Token64>;
 };
 
-}
+template<>
+struct std::hash<GW2Viewer::Token64>
+{
+    std::size_t operator()(GW2Viewer::Token64 const& token) const noexcept
+    {
+        return std::hash<decltype(token.m_data)>()(token.m_data);
+    }
+};

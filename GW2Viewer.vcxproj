@@ -98,6 +98,14 @@
     <ClCompile Include="Data\Archive\Manager.ixx" />
     <ClCompile Include="Data\Audio\Manager.cpp" />
     <ClCompile Include="Data\Audio\Manager.ixx" />
+    <ClCompile Include="Data\Composite\Composite.cpp" />
+    <ClCompile Include="Data\Composite\Composite.ixx" />
+    <ClCompile Include="Data\Composite\Const.ixx" />
+    <ClCompile Include="Data\Composite\DisplaySet.ixx" />
+    <ClCompile Include="Data\Composite\Manager.cpp" />
+    <ClCompile Include="Data\Composite\Manager.ixx" />
+    <ClCompile Include="Data\Composite\Types.cpp" />
+    <ClCompile Include="Data\Composite\Types.ixx" />
     <ClCompile Include="Data\Content\Content-ContentFilter.ixx" />
     <ClCompile Include="Data\Content\Content-ContentName.ixx" />
     <ClCompile Include="Data\Content\Content-ContentNamespace.cpp" />
@@ -148,6 +156,8 @@
     <ClCompile Include="Data\Model\Model-Scene.ixx" />
     <ClCompile Include="Data\Model\Model-Skeleton.cpp" />
     <ClCompile Include="Data\Model\Model-Skeleton.ixx" />
+    <ClCompile Include="Data\Model\Model-Texture.cpp" />
+    <ClCompile Include="Data\Model\Model-Texture.ixx" />
     <ClCompile Include="Data\Model\Model-Viewport.cpp" />
     <ClCompile Include="Data\Model\Model-Viewport.ixx" />
     <ClCompile Include="Data\Model\Model.ixx" />
@@ -220,6 +230,7 @@
     <ClCompile Include="UI\Controls\Controls-FilteredComboBox.ixx" />
     <ClCompile Include="UI\Controls\Controls-HexViewer.ixx" />
     <ClCompile Include="UI\Controls\Controls-MapLayout.ixx" />
+    <ClCompile Include="UI\Controls\Controls-Model.cpp" />
     <ClCompile Include="UI\Controls\Controls-Model.ixx" />
     <ClCompile Include="UI\Controls\Controls-SearchFilterRange.ixx" />
     <ClCompile Include="UI\Controls\Controls-SearchInput.ixx" />
@@ -240,6 +251,8 @@
     <ClCompile Include="UI\Manager.ixx" />
     <ClCompile Include="UI\Notifications.ixx" />
     <ClCompile Include="UI\Viewers\BookmarkListViewer.ixx" />
+    <ClCompile Include="UI\Viewers\CompositeViewer.cpp" />
+    <ClCompile Include="UI\Viewers\CompositeViewer.ixx" />
     <ClCompile Include="UI\Viewers\ContentListViewer.ixx" />
     <ClCompile Include="UI\Viewers\ContentViewer.cpp" />
     <ClCompile Include="UI\Viewers\ContentViewer.ixx" />

@@ -99,6 +99,12 @@ T Single(Range&& range, T def)
     return result.has_value() ? result.value() : def;
 }
 
+template<typename Range, typename Args>
+[[nodiscard]] auto SeparatedListInto(Range&& range, Args& a, std::ranges::range_value_t<Range> sep)
+{
+    return Result<Range> { scn::scan_list_ex(range, a, scn::list_separator(sep)) };
+}
+
 template<typename T, typename Range, typename Format>
 auto NumberLiteral(Range&& range, Format const& f, T& target)
 {

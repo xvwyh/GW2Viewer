@@ -12,9 +12,10 @@ namespace dear
 template<typename Base>
 struct TableDockBase : ScopeWrapper<Base, true>
 {
-    TableDockBase(char const* str_id, int columns, ImVec2 size) : ScopeWrapper<Base, true>((
+    TableDockBase(char const* str_id, int columns, ImVec2 size, float columnWidthLeft, float columnWidthRight) : ScopeWrapper<Base, true>((
         ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2()),
-        ImGui::BeginTable(str_id, columns, ImGuiTableFlags_NoSavedSettings, size)))
+        ImGui::BeginTable(str_id, columns, ImGuiTableFlags_NoSavedSettings, size))),
+        m_columnWidths { columnWidthLeft, columnWidthRight }
     {
         if (this->ok_)
             static_cast<Base*>(this)->ctor();
@@ -25,6 +26,9 @@ struct TableDockBase : ScopeWrapper<Base, true>
             ImGui::EndTable();
         ImGui::PopStyleVar(1);
     }
+
+protected:
+    float m_columnWidths[2];
 };
 
 export
@@ -129,30 +133,30 @@ struct TableList : ScopeWrapper<TableList, true>
 };
 struct TableDockLeft : TableDockBase<TableDockLeft>
 {
-    TableDockLeft(char const* str_id, ImVec2 size = { -FLT_MIN, 0 }) noexcept : TableDockBase(str_id, 2, size) { }
-    static void ctor() noexcept
+    TableDockLeft(char const* str_id, float leftColumnWidth = 0, ImVec2 size = { -FLT_MIN, 0 }) noexcept : TableDockBase(str_id, 2, size, leftColumnWidth, 0) { }
+    void ctor() noexcept
     {
-        ImGui::TableSetupColumn("Left", ImGuiTableColumnFlags_WidthFixed);
+        ImGui::TableSetupColumn("Left", ImGuiTableColumnFlags_WidthFixed, m_columnWidths[0]);
         ImGui::TableSetupColumn("Fill", ImGuiTableColumnFlags_WidthStretch);
     }
 };
 struct TableDockRight : TableDockBase<TableDockRight>
 {
-    TableDockRight(char const* str_id, ImVec2 size = { -FLT_MIN, 0 }) noexcept : TableDockBase(str_id, 2, size) { }
-    static void ctor() noexcept
+    TableDockRight(char const* str_id, float rightColumnWidth = 0, ImVec2 size = { -FLT_MIN, 0 }) noexcept : TableDockBase(str_id, 2, size, 0, rightColumnWidth) { }
+    void ctor() noexcept
     {
         ImGui::TableSetupColumn("Fill", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("Right", ImGuiTableColumnFlags_WidthFixed);
+        ImGui::TableSetupColumn("Right", ImGuiTableColumnFlags_WidthFixed, m_columnWidths[1]);
     }
 };
 struct TableDockLeftRight : TableDockBase<TableDockLeftRight>
 {
-    TableDockLeftRight(char const* str_id, ImVec2 size = { -FLT_MIN, 0 }) noexcept : TableDockBase(str_id, 3, size) { }
-    static void ctor() noexcept
+    TableDockLeftRight(char const* str_id, float leftColumnWidth = 0, float rightColumnWidth = 0, ImVec2 size = { -FLT_MIN, 0 }) noexcept : TableDockBase(str_id, 3, size, leftColumnWidth, rightColumnWidth) { }
+    void ctor() noexcept
     {
-        ImGui::TableSetupColumn("Left", ImGuiTableColumnFlags_WidthFixed);
+        ImGui::TableSetupColumn("Left", ImGuiTableColumnFlags_WidthFixed, m_columnWidths[0]);
         ImGui::TableSetupColumn("Fill", ImGuiTableColumnFlags_WidthStretch);
-        ImGui::TableSetupColumn("Right", ImGuiTableColumnFlags_WidthFixed);
+        ImGui::TableSetupColumn("Right", ImGuiTableColumnFlags_WidthFixed, m_columnWidths[1]);
     }
 };
 struct RightAligned : ScopeWrapper<RightAligned>

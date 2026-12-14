@@ -63,7 +63,7 @@ struct ContentSearch : Window
             I::InputText("##Dummy", (char*)"", 1);
         Controls::AsyncProgressBar(Async);
         I::SameLine(FLT_MIN, I::GetStyle().WindowPadding.x + I::GetStyle().FramePadding.x);
-        if (scoped::TableDockLeftRight("Header", { -I::GetStyle().FramePadding.x, 0 }))
+        if (scoped::TableDockLeftRight("Header", 0, 0, { -I::GetStyle().FramePadding.x, 0 }))
         {
             I::TableNextColumn();
             I::AlignTextToFramePadding();

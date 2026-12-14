@@ -50,7 +50,7 @@ struct OrbitCamera : Camera
     void Debug() override;
 
     void HandleInput(Vector2 pan, Vector2 rotation, float zoom) override;
-    void Focus(SceneObject const& object, bool smooth) override;
+    void Focus(SceneObject const& object, bool smooth = false) override;
 
     auto GetTarget() const { return m_targetTarget; }
     void SetTarget(Vector3 value) { m_target = m_targetTarget = value; }

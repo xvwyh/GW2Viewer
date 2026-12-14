@@ -105,8 +105,10 @@ namespace GW2Viewer::Data::Texture
 
 TextureEntry const* Manager::Get(uint32 fileID, LoadTextureOptions const& options)
 {
+    if (!fileID)
+        return nullptr;
     auto texture = GetEntry(fileID);
-    if (!texture || texture->TextureLoadingState == TextureEntry::TextureLoadingStates::NotLoaded)
+    if (!texture || texture->TextureLoadingState == TextureEntry::TextureLoadingStates::NotLoaded || options.KeepPixelsOnCPU && !texture->Options.KeepPixelsOnCPU)
         texture = Load(fileID, options);
     if (texture && texture->Texture && texture->Texture->Handle.GetTexID())
         return texture;
@@ -115,6 +117,8 @@ TextureEntry const* Manager::Get(uint32 fileID, LoadTextureOptions const& option
 
 TextureEntry const* Manager::GetEntry(uint32 fileID)
 {
+    if (!fileID)
+        return nullptr;
     TextureEntry* texture = nullptr;
     std::scoped_lock _(m_mutex);
     if (auto const itr = m_textures.find(fileID); itr != m_textures.end())
@@ -170,7 +174,7 @@ TextureEntry const* Manager::Load(uint32 fileID, LoadTextureOptions const& optio
 {
     std::unique_lock lock(m_mutex);
     auto [itr, added] = m_textures.try_emplace(fileID, nullptr);
-    if (!added)
+    if (!added && (!options.KeepPixelsOnCPU || itr->second->Options.KeepPixelsOnCPU))
     {
         if (!options.ExportPath.empty())
         {
@@ -395,11 +399,22 @@ void Manager::LoadingThread()
                 if (texture.Data.empty())
                     texture.Data = G::Game.Archive.GetFile(texture.FileID);
 
-                auto image = GetTextureRGBAImage(texture);
-                return image && m_uploadQueue.enqueue({ texture.shared_from_this(), std::move(image) });
+                auto boxedImage = GetTextureRGBAImage(texture);
+                texture.Data = { };
+                if (boxedImage)
+                {
+                    auto const& image = *(DirectX::ScratchImage*)boxedImage->ScratchImage;
+                    texture.Width = image.GetMetadata().width;
+                    texture.Height = image.GetMetadata().height;
+                    if (texture.Options.KeepPixelsOnCPU)
+                    {
+                        assert(image.GetPixelsSize() == image.GetMetadata().width * image.GetMetadata().height * sizeof(uint32));
+                        texture.Data.assign(image.GetPixels(), image.GetPixels() + image.GetPixelsSize());
+                    }
+                }
+                return boxedImage && m_uploadQueue.enqueue({ texture.shared_from_this(), std::move(boxedImage) });
             }();
             texture->TextureLoadingState = loading ? TextureEntry::TextureLoadingStates::Loading : TextureEntry::TextureLoadingStates::Error;
-            texture->Data = { };
         }
     }
 }

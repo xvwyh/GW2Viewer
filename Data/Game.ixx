@@ -2,6 +2,7 @@ export module GW2Viewer.Data.Game;
 import GW2Viewer.Common;
 import GW2Viewer.Data.Audio.Manager;
 import GW2Viewer.Data.Archive.Manager;
+import GW2Viewer.Data.Composite.Manager;
 import GW2Viewer.Data.Content.Manager;
 import GW2Viewer.Data.Encryption.Manager;
 import GW2Viewer.Data.Manifest.Manager;
@@ -22,6 +23,7 @@ struct Game
 
     Audio::Manager Audio;
     Archive::Manager Archive;
+    Composite::Manager Composite;
     Content::Manager Content;
     Encryption::Manager Encryption;
     Manifest::Manager Manifest;

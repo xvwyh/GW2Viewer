@@ -17,6 +17,9 @@ void Skeleton::Update()
 
 void Skeleton::Render()
 {
+    if (!GetProperties().Visible)
+        return;
+
     GetScene()->SetDebugShapes(true);
     for (auto const& bone : m_rootBones)
         bone->Render();
@@ -46,17 +49,34 @@ BoundingBox Skeleton::GetBoundingBox() const
 
 bool Skeleton::HitTest(HitTestContext& context) const
 {
+    if (!GetProperties().Visible || !GetProperties().HitTestable)
+        return false;
+
     for (auto const& bone : m_rootBones)
         bone->HitTest(context);
 
     return context.Coarse.ClosestObject;
 }
 
-Bone& Skeleton::CreateRootBone(std::string_view name)
+void Skeleton::ResetBoneScale()
 {
-    return *m_rootBones.emplace_back(std::make_unique<Bone>(this, name, nullptr));
+    for (auto const& bone : m_rootBones)
+        bone->ResetBoneScale();
 }
 
+Bone& Skeleton::CreateRootBone(uint32 index, std::string_view name)
+{
+    return *m_rootBones.emplace_back(std::make_unique<Bone>(this, index, name, nullptr));
+}
+
+Bone* Skeleton::FindBoneByIndex(uint32 index) const
+{
+    for (auto const& bone : m_rootBones)
+        if (auto const found = bone->FindBoneByIndex(index))
+            return found;
+
+    return nullptr;
+}
 Bone* Skeleton::FindBoneByName(std::string_view name) const
 {
     for (auto const& bone : m_rootBones)

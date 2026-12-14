@@ -4,21 +4,20 @@ import std;
 import <cctype>;
 import <boost/container/small_vector.hpp>;
 
-export namespace GW2Viewer
-{
+export namespace GW2Viewer { class Token32; }
+template<> struct std::hash<GW2Viewer::Token32>;
 
-class Token32
+class GW2Viewer::Token32
 {
     static constexpr std::string_view alphabet = "abcdefghiklmnopvrstuwxy";
     uint32 m_data;
 
 public:
-    Token32() { }
+    Token32() : m_data(0) { }
     Token32(uint32 data) : m_data(data) { }
     Token32(std::string_view string) : Token32(FromString(string)) { }
     Token32(char const* string) : Token32(std::string_view(string)) { }
 
-    [[nodiscard]] bool empty() const { return !m_data; }
     [[nodiscard]] auto GetSingleString() const
     {
         boost::container::small_vector<char, 8> decoded;
@@ -100,7 +99,17 @@ public:
         return token + 0x30000000;
     }
 
+    operator bool() const { return m_data; }
+    bool operator==(Token32 const&) const = default;
     auto operator<=>(Token32 const&) const = default;
+    friend struct std::hash<Token32>;
 };
 
-}
+template<>
+struct std::hash<GW2Viewer::Token32>
+{
+    std::size_t operator()(GW2Viewer::Token32 const& token) const noexcept
+    {
+        return std::hash<decltype(token.m_data)>()(token.m_data);
+    }
+};

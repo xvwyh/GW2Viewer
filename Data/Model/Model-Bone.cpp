@@ -9,7 +9,7 @@ import :Skeleton;
 namespace GW2Viewer::Data::Model
 {
 
-Bone::Bone(Skeleton* skeleton, std::string_view name, Bone* parent) : SceneObject(skeleton->GetScene(), name), m_skeleton(skeleton), m_parent(parent), m_token(name.substr(name.find_last_of(':') + 1))
+Bone::Bone(Skeleton* skeleton, uint32 index, std::string_view name, Bone* parent) : SceneObject(skeleton->GetScene(), name), m_skeleton(skeleton), m_parent(parent), m_index(index), m_token(name.substr(name.find_last_of(':') + 1))
 {
     UpdateBuffers();
     m_constantBuffer = G::Services::Graphics.CreateConstantBuffer(ObjectConstantBuffer { });
@@ -17,12 +17,26 @@ Bone::Bone(Skeleton* skeleton, std::string_view name, Bone* parent) : SceneObjec
 
 void Bone::Update()
 {
-    m_hierarchicalTransform = GetTransform();
+    if (m_boneScales.empty())
+        m_hierarchicalTransform = GetTransform();
+    else
+    {
+        auto translate = GetPosition();
+        auto rotate = GetRotationQuaternion();
+        auto scale = GetScale();
+        for (auto const& boneScale : m_boneScales)
+        {
+            translate *= boneScale.Translate;
+            rotate *= boneScale.Rotate;
+            scale *= boneScale.Scale;
+        }
+        m_hierarchicalTransform = Matrix::CreateScale(scale) * Matrix::CreateFromQuaternion(rotate) * Matrix::CreateTranslation(translate);
+    }
     if (auto const parent = GetParent())
+    {
+        m_hierarchicalTransform *= parent->m_isolateTransform;
         m_hierarchicalTransform *= parent->GetHierarchicalTransform();
-
-    if (!m_inverseBindPose)
-        m_inverseBindPose.emplace(GetHierarchicalTransform().Invert());
+    }
 
     if (!m_children.empty())
     {
@@ -149,12 +163,53 @@ bool Bone::HitTest(HitTestContext& context) const
 
 float Bone::GetBoneThickness() const { return GetSkeleton().GetBoneThickness(); }
 
+void Bone::SaveBaseTransform()
+{
+    m_hierarchicalTransform = GetTransform();
+    if (auto const parent = GetParent())
+        m_hierarchicalTransform *= parent->GetHierarchicalTransform();
+
+    m_inverseBindPose = GetHierarchicalTransform().Invert();
+}
+
+void Bone::AddBoneScale(Vector3 const& translate, Vector3 const& rotate, Vector3 const& scale, bool isolate)
+{
+    m_boneScales.emplace_back(translate, FromRollPitchYaw(Degrees(rotate.x).GetRadians(), Degrees(rotate.y).GetRadians(), Degrees(rotate.z).GetRadians()), scale, isolate);
+    if (isolate)
+        m_isolateTransform *= Matrix::CreateScale(Vector3::One / scale);
+}
+void Bone::ResetBoneScale()
+{
+    m_isolateTransform = Matrix::Identity;
+    m_boneScales.clear();
+    for (auto const& bone : m_children)
+        bone->ResetBoneScale();
+}
+
 void Bone::SetHierarchicalTransform(Matrix const& transform)
 {
     auto localTransform = transform;
     if (auto const parent = GetParent())
+    {
         localTransform *= parent->GetHierarchicalTransform().Invert();
+        localTransform *= parent->m_isolateTransform.Invert();
+    }
     SetTransform(localTransform);
+    if (!m_boneScales.empty())
+    {
+        auto translate = GetPosition();
+        auto rotate = GetRotationQuaternion();
+        auto scale = GetScale();
+        for (auto const& boneScale : m_boneScales | std::views::reverse)
+        {
+            translate *= 1.0f / boneScale.Translate;
+            rotate /= boneScale.Rotate;
+            scale *= 1.0f / boneScale.Scale;
+        }
+        SetPosition(translate);
+        SetRotationQuaternion(rotate);
+        SetScale(scale);
+    }
 }
 Matrix Bone::GetWorldSpaceTransform() const { return GetHierarchicalTransform() * GetSkeleton().GetTransform(); }
 Vector3 Bone::GetWorldSpacePosition() const { return Vector3::Transform(GetHierarchicalPosition(), GetSkeleton().GetTransform()); }
@@ -162,6 +217,17 @@ Quaternion Bone::GetWorldSpaceRotationQuaternion() const { return GetHierarchica
 Vector3 Bone::GetWorldSpaceScale() const { return GetHierarchicalScale() * GetSkeleton().GetScale(); }
 void Bone::SetWorldSpaceTransform(Matrix const& transform) { SetHierarchicalTransform(transform * GetSkeleton().GetTransform().Invert()); }
 
+Bone* Bone::FindBoneByIndex(uint32 index) const
+{
+    if (m_index == index)
+        return (Bone*)this;
+
+    for (auto const& bone : m_children)
+        if (auto const found = bone->FindBoneByIndex(index))
+            return found;
+
+    return nullptr;
+}
 Bone* Bone::FindBoneByName(std::string_view name) const
 {
     if (GetName() == name)

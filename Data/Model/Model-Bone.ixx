@@ -9,7 +9,7 @@ export namespace GW2Viewer::Data::Model
 
 struct Bone final : SceneObject
 {
-    Bone(Skeleton* skeleton, std::string_view name, Bone* parent);
+    Bone(Skeleton* skeleton, uint32 index, std::string_view name, Bone* parent);
 
     void Update() override;
     void Render() override;
@@ -21,6 +21,11 @@ struct Bone final : SceneObject
     Skeleton& GetSkeleton() const { return *m_skeleton; }
     Bone* GetParent() const { return m_parent; }
     float GetBoneThickness() const;
+
+    void SaveBaseTransform();
+
+    void AddBoneScale(Vector3 const& translate, Vector3 const& rotate, Vector3 const& scale, bool isolate);
+    void ResetBoneScale();
 
     Matrix const& GetHierarchicalTransform() const { return m_hierarchicalTransform; }
     Vector3 GetHierarchicalPosition() const { return GetHierarchicalTransform().Translation(); }
@@ -38,7 +43,7 @@ struct Bone final : SceneObject
     }
     void SetHierarchicalTransform(Matrix const& transform);
 
-    Matrix const& GetInverseBindPose() const { return *m_inverseBindPose; }
+    Matrix const& GetInverseBindPose() const { return m_inverseBindPose; }
 
     Matrix GetWorldSpaceTransform() const;
     Vector3 GetWorldSpacePosition() const;
@@ -46,20 +51,32 @@ struct Bone final : SceneObject
     Vector3 GetWorldSpaceScale() const;
     void SetWorldSpaceTransform(Matrix const& transform);
 
-    Bone& CreateBone(std::string_view name) { return *m_children.emplace_back(std::make_unique<Bone>(m_skeleton, name, this)); }
+    Bone& CreateBone(uint32 index, std::string_view name) { return *m_children.emplace_back(std::make_unique<Bone>(m_skeleton, index, name, this)); }
 
+    Bone* FindBoneByIndex(uint32 index) const;
     Bone* FindBoneByName(std::string_view name) const;
     Bone* FindBoneByToken(Token64 token) const;
 
 private:
     Skeleton* m_skeleton;
     Bone* m_parent;
+    uint32 m_index;
     Token64 m_token;
     float m_length = 0;
     std::list<std::unique_ptr<Bone>> m_children;
 
+    Matrix m_isolateTransform;
     Matrix m_hierarchicalTransform;
-    std::optional<Matrix> m_inverseBindPose;
+    Matrix m_inverseBindPose;
+
+    struct BoneScale
+    {
+        Vector3 Translate = Vector3::One;
+        Quaternion Rotate = Quaternion::Identity;
+        Vector3 Scale = Vector3::One;
+        bool Isolate = false;
+    };
+    std::vector<BoneScale> m_boneScales;
 
     float m_bufferedLength = 0;
     std::vector<Vertex> m_vertices;

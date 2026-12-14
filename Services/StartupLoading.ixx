@@ -29,6 +29,7 @@ struct StartupLoading
     {
         Archive,
         ArchiveIndex,
+        Composite,
         Config,
         Content,
         Conversation,
@@ -178,6 +179,15 @@ struct StartupLoading
                         G::Windows::MigrateContentTypes.Show();
                     }
                 }
+            }
+        });
+        AddTask({
+            .Description = "Loading composites",
+            .Requires = { Archive, Manifest, PackFileLayout },
+            .Provides = { Composite },
+            .Handler = [](ProgressBarContext& progress)
+            {
+                G::Game.Composite.Load(progress);
             }
         });
         AddTask({

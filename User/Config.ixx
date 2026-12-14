@@ -74,6 +74,37 @@ struct Config : ConfigBase<Config>
 
         struct Viewers
         {
+            struct CompositeViewer
+            {
+                enum class Defaults
+                {
+                    Playable,
+                    ImportFashion,
+                    ImportArmorDisplay,
+                };
+                Defaults Default = Defaults::Playable;
+                Race DefaultPlayableRace = Race::Human;
+                Sex DefaultPlayableSex = Sex::Male;
+                Race DefaultImportFashionRace = Race::Human;
+                Sex DefaultImportFashionSex = Sex::Male;
+                std::string DefaultImportFashionDataLink;
+                std::string DefaultImportArmorDisplay;
+                bool ApplyOnSelect = false;
+                bool BoneScalingTranslateRotate = false;
+
+                NLOHMANN_DEFINE_TYPE_ORDERED_INTRUSIVE_WITH_DEFAULT(CompositeViewer
+                    , Default
+                    , DefaultPlayableRace
+                    , DefaultPlayableSex
+                    , DefaultImportFashionRace
+                    , DefaultImportFashionSex
+                    , DefaultImportFashionDataLink
+                    , DefaultImportArmorDisplay
+                    , ApplyOnSelect
+                    , BoneScalingTranslateRotate
+                )
+            } CompositeViewer;
+
             struct ContentListViewer
             {
                 bool AutoExpandSearchResults = true;
@@ -118,6 +149,7 @@ struct Config : ConfigBase<Config>
             } PackFileViewer;
 
             NLOHMANN_DEFINE_TYPE_ORDERED_INTRUSIVE_WITH_DEFAULT(Viewers
+                , CompositeViewer
                 , ContentListViewer
                 , PackFileViewer
             )

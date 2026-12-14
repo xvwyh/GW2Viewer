@@ -22,10 +22,12 @@ enum class QueryPurpose
     Mangle,
     Demangle,
     Wiki,
+    FieldOnly,
 };
 struct NameQueryTraits
 {
     bool Custom : 1 = true;
+    bool Field : 1 = true;
     bool Color : 1 = true;
     bool DisplayFormat : 1 = true;
     bool Draw : 1 = false;
@@ -48,6 +50,7 @@ struct NameQueryTraits
             traits[std::to_underlying(QueryPurpose::Mangle)] = { .Color = false, .DisplayFormat = false };
             traits[std::to_underlying(QueryPurpose::Demangle)] = { .Color = false, .DisplayFormat = false };
             traits[std::to_underlying(QueryPurpose::Wiki)] = { .Color = false, .DisplayFormat = false };
+            traits[std::to_underlying(QueryPurpose::FieldOnly)] = { .Custom = false, .Color = false, .DisplayFormat = false };
             return traits;
         }();
         return traits[std::to_underlying(purpose)];

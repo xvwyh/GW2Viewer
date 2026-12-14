@@ -1,19 +1,18 @@
 export module GW2Viewer.UI.Controls:Model;
 import GW2Viewer.Common;
 import GW2Viewer.Common.FourCC;
-import GW2Viewer.Common.Time;
+import GW2Viewer.Common.Token32;
 import GW2Viewer.Common.Token64;
 import GW2Viewer.Data.Archive;
 import GW2Viewer.Data.Game;
 import GW2Viewer.Data.Model;
 import GW2Viewer.Data.Pack.PackFile;
-import GW2Viewer.Services.Graphics;
 import GW2Viewer.UI.ImGui;
 import GW2Viewer.UI.ImGui.ImGuizmo;
 import GW2Viewer.UI.Manager;
-import GW2Viewer.UI.Notifications;
 import GW2Viewer.User.ArchiveIndex;
 import std;
+import directxtk;
 #include "Macros.h"
 
 export namespace GW2Viewer::UI::Controls
@@ -28,11 +27,11 @@ struct Model
 {
     ModelOptions Options;
 
-    std::unique_ptr<Data::Pack::PackFile> PackFile;
-    std::unique_ptr<Data::Pack::PackFile> PackFileSkeleton;
+    std::list<std::unique_ptr<Data::Pack::PackFile>> LoadedPackFiles;
 
     std::unique_ptr<Data::Model::Scene> Scene;
     std::unique_ptr<Data::Model::Viewport> Viewport;
+    std::unordered_map<uint32, Data::Model::Skeleton*> SkeletonsByFileID;
     Data::Model::SceneObject* HoveredObject = nullptr;
     Data::Model::SceneObject* SelectedObject = nullptr;
 
@@ -49,97 +48,26 @@ struct Model
 
     Model(ModelOptions options = { }) : Options(std::move(options)) { }
 
-    bool Load(uint32 fileID, Data::Archive::Kind kind = Data::Archive::Kind::Main)
+    struct LoadOptions
+    {
+        uint32 FileID;
+        Data::Archive::Kind Kind = Data::Archive::Kind::Main;
+        Token64 PermutationToken;
+        std::unordered_map<Token64, Data::Model::Texture> BlitTextures;
+        std::unordered_map<Token32, Matrix> ColorShifts;
+    };
+    bool Load(LoadOptions const& options = { })
     {
         // Check file type in archive index if available - faster than unpacking the entire PackFile to check its FourCC
-        if (User::ArchiveIndex const& index = G::ArchiveIndex[kind]; index.IsLoaded() && index.GetFileMetadata(fileID).Type != User::ArchiveIndex::Type::Model)
+        if (User::ArchiveIndex const& index = G::ArchiveIndex[options.Kind]; index.IsLoaded() && index.GetFileMetadata(options.FileID).Type != User::ArchiveIndex::Type::Model)
             return false;
 
-        if (PackFile = G::Game.Archive.GetPackFile(fileID); PackFile && PackFile->GetFourCC() == fcc::MODL)
-            return Load(*PackFile);
+        if (auto packFile = G::Game.Archive.GetPackFile(options.FileID); packFile && packFile->GetFourCC() == fcc::MODL)
+            return Load(*LoadedPackFiles.emplace_back(std::move(packFile)), options);
 
         return false;
     }
-    bool Load(Data::Pack::PackFile const& file)
-    {
-        if (file.GetFourCC() != fcc::MODL || !file.HasChunk(fcc::GEOM))
-            return false;
-
-        CreateScene();
-
-        Data::Model::Skeleton* sceneSkeleton = nullptr;
-        if (Options.Skeleton && file.HasChunk(fcc::SKEL))
-        {
-            auto loadSkeleton = [&](Data::Pack::Layout::Traversal::QueryChunk const& chunk)
-            {
-                if (auto const grannyModel = chunk["skeletonData"]["grannyModel"])
-                {
-                    auto const skeleton = grannyModel["Skeleton"];
-                    if (!sceneSkeleton)
-                        sceneSkeleton = &Scene->CreateSkeleton(std::format("{} <c=#8>{}</c>", (std::string_view)grannyModel["Name"], (std::string_view)skeleton["Name"]));
-                    auto const bones = skeleton["Bones"];
-                    for (auto const& bone : bones)
-                    {
-                        Data::Model::Bone* sceneBone = nullptr;
-                        if (int32 const parentIndex = bone["ParentIndex"]; parentIndex >= 0)
-                            if (auto const sceneBoneParent = sceneSkeleton->FindBoneByName(bones[parentIndex]["Name"]))
-                                sceneBone = &sceneBoneParent->CreateBone(bone["Name"]);
-                        if (!sceneBone)
-                            sceneBone = &sceneSkeleton->CreateRootBone(bone["Name"]);
-
-                        auto const localTransform = bone["LocalTransform"];
-                        sceneBone->SetPosition(localTransform["Position"]);
-                        sceneBone->SetRotationQuaternion(localTransform["Orientation"]);
-                        // TODO: localTransform["ScaleShear"]
-                        //sceneBone->SetTransform(bone["InverseWorld4x4"]);
-                    }
-                }
-            };
-            if (uint32 const skeletonFileID = file.QueryChunk(fcc::SKEL)["fileReference"])
-                if (PackFileSkeleton = G::Game.Archive.GetPackFile(skeletonFileID); PackFileSkeleton && PackFileSkeleton->GetFourCC() == fcc::MODL)
-                    loadSkeleton(PackFileSkeleton->QueryChunk(fcc::SKEL));
-            loadSkeleton(file.QueryChunk(fcc::SKEL));
-        }
-        for (auto const mesh : file.QueryChunk(fcc::GEOM)["meshes"])
-        {
-            auto const geometry = mesh["geometry"];
-            auto const verts = geometry["verts"];
-            uint32 fileDiffuse = 0;
-            uint32 fileNormal = 0;
-            if (int32 const materialIndex = mesh["materialIndex"]; materialIndex >= 0)
-                if (auto const material = file.QueryChunk(fcc::MODL)["permutations"][0u]["materials"][materialIndex])
-                    if (auto const textures = material["textures"])
-                        for (auto const texture : textures)
-                            if ((Token64)texture["token"] == Token64("diffuse tex"))
-                                fileDiffuse = texture["filename"];
-                            else if ((Token64)texture["token"] == Token64("normal tex"))
-                                fileNormal = texture["filename"];
-            auto const meshName = ((Token64)mesh["meshName"]).GetString();
-            std::string_view materialName = mesh["materialName"];
-
-            auto& sceneMesh = Scene->CreateMesh(!materialName.empty() ? std::format("{} <c=#8>{}</c>", meshName.data(), materialName) : meshName.data());
-            sceneMesh.LoadMesh(verts["mesh"]["fvf"],
-                verts["vertexCount"],
-                verts["mesh"]["vertices[]"].GetPointer(),
-                geometry["indices"]["indices[]"].GetArraySize(),
-                geometry["indices"]["indices[]"].GetPointer(),
-                fileDiffuse,
-                fileNormal);
-            sceneMesh.GetProperties().Visible = !((uint32)mesh["flags"] & 4); // LOD
-
-            if (sceneSkeleton)
-            {
-                std::vector<Data::Model::Bone const*> bones;
-                bones.reserve(mesh["boneBindings[]"].GetArraySize());
-                for (Token64 const token : mesh["boneBindings"])
-                    if (!bones.emplace_back(sceneSkeleton->FindBoneByToken(token)))
-                        G::Notifications.AddTimed(5s, { .Type = Notification::Types::Error, .Text = std::format("Bone with token \"{}\" not found in the skeleton file", token.GetString().data()) });
-                sceneMesh.SetBones(std::move(bones));
-            }
-        }
-        Viewport->GetCamera()->Focus(*Scene);
-        return true;
-    }
+    bool Load(Data::Pack::PackFile const& file, LoadOptions const& options = { });
 
     Data::Model::OrbitCamera* GetCamera() const { return Viewport ? dynamic_cast<Data::Model::OrbitCamera*>(Viewport->GetCamera()) : nullptr; }
 
@@ -323,19 +251,31 @@ struct Model
                 }
             }
 
-            if (!scenePanel)
-                return;
-
-            if (scoped::WithCursorPos(0, I::GetFrameHeight() + I::GetStyle().FramePadding.y * 2 + 2))
-            if (scoped::WithStyleVar(ImGuiStyleVar_FrameRounding, 0))
-            if (scoped::Child(I::GetSharedScopeID("Controls:Model"), { 200, -FLT_MIN }, ImGuiChildFlags_FrameStyle | ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX))
-            if (scoped::WithStyleVar(ImGuiStyleVar_FrameRounding, oldFrameRounding))
+            if (scenePanel)
             {
-                if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, 0))
-                if (scoped::WithStyleVar(ImGuiStyleVar_CellPadding, ImVec2()))
+                if (scoped::WithCursorPos(0, I::GetFrameHeight() + I::GetStyle().FramePadding.y * 2 + 2))
+                if (scoped::WithStyleVar(ImGuiStyleVar_FrameRounding, 0))
+                if (scoped::Child(I::GetSharedScopeID("Controls:Model:ScenePanel"), { 200, -FLT_MIN }, ImGuiChildFlags_FrameStyle | ImGuiChildFlags_Borders | ImGuiChildFlags_ResizeX))
+                if (scoped::WithStyleVar(ImGuiStyleVar_FrameRounding, oldFrameRounding))
                 {
-                    Viewport->Debug();
-                    Scene->Debug();
+                    if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, 0))
+                    if (scoped::WithStyleVar(ImGuiStyleVar_CellPadding, ImVec2()))
+                    {
+                        Viewport->Debug();
+                        Scene->Debug();
+                    }
+                }
+            }
+
+            if (SelectedObject)
+            {
+                if (scoped::WithCursorPos(I::GetContentRegionAvail().x - 300, I::GetFrameHeight() + I::GetStyle().FramePadding.y * 2 + 2))
+                if (scoped::Child(I::GetSharedScopeID("Controls:Model:SelectedPanel"), { 300, 0 }, ImGuiChildFlags_FrameStyle | ImGuiChildFlags_Borders | ImGuiChildFlags_AutoResizeX | ImGuiChildFlags_AutoResizeY))
+                {
+                    I::TextUnformatted(SelectedObject->GetName().c_str());
+                    if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, 0))
+                    if (scoped::WithStyleVar(ImGuiStyleVar_CellPadding, ImVec2()))
+                        SelectedObject->SceneObject::Debug();
                 }
             }
         }
@@ -346,6 +286,9 @@ private:
 
     void CreateScene()
     {
+        if (Scene)
+            return;
+
         Scene = std::make_unique<Data::Model::Scene>(nullptr, "");
         Viewport = std::make_unique<Data::Model::Viewport>(Scene.get());
         if (Options.Grid)

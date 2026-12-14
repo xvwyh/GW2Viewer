@@ -19,16 +19,21 @@ struct Scene : SceneObject
     Scene& CreateScene(std::string_view name);
     Skeleton& CreateSkeleton(std::string_view name);
 
+    auto const& GetObjects() const { return m_objects; }
+
     BoundingBox GetBoundingBox() const override;
     bool HitTest(HitTestContext& context) const override;
 
     auto GetLightDirection() const { return m_lightDirection; }
     void SetLightDirection(Vector3 value) { m_lightDirection = value; }
 
+    auto& GetBasicMaterial() const { return *m_basicMaterial.get(); }
+    auto& GetDebugShapesMaterial() const { return *m_debugShapesMaterial.get(); }
     void SetCurrentMaterial(Material* material);
     void SetDebugShapes(bool enabled);
 
-    auto GetDummyTextureDiffuse() const { return m_dummyTextureDiffuse.Get(); }
+    auto GetDummyTextureBlack() const { return m_dummyTextureBlack.Get(); }
+    auto GetDummyTextureWhite() const { return m_dummyTextureWhite.Get(); }
     auto GetDummyTextureNormal() const { return m_dummyTextureNormal.Get(); }
 
 private:
@@ -48,7 +53,8 @@ private:
         return *(T*)m_objects.emplace_back(std::make_unique<T>(this, name, std::forward<TArgs>(args)...)).get();
     }
 
-    ComPtr<ID3D11ShaderResourceView> m_dummyTextureDiffuse;
+    ComPtr<ID3D11ShaderResourceView> m_dummyTextureBlack;
+    ComPtr<ID3D11ShaderResourceView> m_dummyTextureWhite;
     ComPtr<ID3D11ShaderResourceView> m_dummyTextureNormal;
 };
 

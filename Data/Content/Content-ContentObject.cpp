@@ -78,14 +78,14 @@ bool ContentObject::HasCorrectCustomName() const
 std::wstring ContentObject::GetDisplayName(QueryPurpose purpose) const
 {
     auto const traits = NameQueryTraits::Get(purpose); // Local copy to avoid looking it up in the static array every time
-    if (traits.Custom && !(traits.RespectShowOriginalNamesConfig && G::Config.ShowOriginalNames))
+    if (!(traits.RespectShowOriginalNamesConfig && G::Config.ShowOriginalNames))
     {
         // Use custom name if set
-        if (auto const custom = GetCustomName(*this))
+        if (auto const custom = traits.Custom ? GetCustomName(*this) : nullptr)
             return traits.Color ? std::format(L"<c=#{}>{}</c>", IsCustomNameCorrect(*this, *custom) ? L"CFC" : L"FCC", *custom) : *custom;
 
         // Use name from a designated symbol if enabled and available
-        if (auto const& typeInfo = Type->GetTypeInfo(); !typeInfo.DisplayFormat.empty() || !typeInfo.NameFields.empty())
+        if (auto const& typeInfo = Type->GetTypeInfo(); traits.Field && (!typeInfo.DisplayFormat.empty() || !typeInfo.NameFields.empty()))
         {
             if (traits.DisplayFormat && !typeInfo.DisplayFormat.empty())
                 if (auto const text = G::Services::ContentObjectDisplayFormat.Process(*this, purpose, typeInfo.DisplayFormat); !text.empty())

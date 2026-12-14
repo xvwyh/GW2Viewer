@@ -18,8 +18,11 @@ struct Skeleton final : SceneObject
 
     float GetBoneThickness() const { return m_boneThickness; }
 
-    Bone& CreateRootBone(std::string_view name);
+    void ResetBoneScale();
 
+    Bone& CreateRootBone(uint32 index, std::string_view name);
+
+    Bone* FindBoneByIndex(uint32 index) const;
     Bone* FindBoneByName(std::string_view name) const;
     Bone* FindBoneByToken(Token64 token) const;
 

@@ -14,12 +14,21 @@ struct std::less<std::span<T>>
     }
 };
 
+template <typename T, template <auto...> class Primary>
+inline constexpr bool is_specialization_of_v = false;
+
+template <template <auto...> class Primary, auto... Args>
+inline constexpr bool is_specialization_of_v<Primary<Args...>, Primary> = true;
+
+template <typename T, template <auto...> class Primary>
+concept is_specialization_of = is_specialization_of_v<std::remove_cvref_t<T>, Primary>;
+
 }
 
 namespace proj
 {
-template<typename T> struct _addressof_for { static constexpr auto* get(T&& t) { return &t; } };
-template<typename T> struct _addressof_for<std::reference_wrapper<T>> { static constexpr T* get(std::reference_wrapper<T> t) { return &t.get(); } };
+template<typename T> struct _addressof_for { static constexpr auto* get(T&& t) { return std::addressof(t); } };
+template<typename T> struct _addressof_for<std::reference_wrapper<T>> { static constexpr T* get(std::reference_wrapper<T> t) { return std::addressof(t.get()); } };
 
 export constexpr struct _addressof
 {

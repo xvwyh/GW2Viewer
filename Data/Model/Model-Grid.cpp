@@ -32,7 +32,7 @@ void Grid::Initialize(uint32 size, float spacing)
 
 void Grid::Render()
 {
-    if (!m_visible)
+    if (!GetProperties().Visible)
         return;
 
     GetScene()->SetDebugShapes(true);
@@ -52,7 +52,7 @@ void Grid::Render()
 
 void Grid::Debug()
 {
-    I::Checkbox("Visible", &m_visible);
+    I::Checkbox("Visible", &GetProperties().Visible);
     if (I::DragInt("Size", (int*)&m_size, 0.1f, 1, 10000))
         Initialize(m_size, m_spacing);
     if (I::DragFloat("Spacing", &m_spacing, 0.1f, 0.1f, 10000))

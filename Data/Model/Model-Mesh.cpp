@@ -2,9 +2,6 @@
 import :Material;
 import :Mesh;
 import :Scene;
-import GW2Viewer.Data.Game;
-import GW2Viewer.Data.Texture;
-import magic_enum;
 #include "Macros.h"
 
 namespace GW2Viewer::Data::Model
@@ -38,11 +35,12 @@ void Mesh::Render()
     if (!GetProperties().Visible)
         return;
 
-    ID3D11ShaderResourceView* textures[] { GetScene()->GetDummyTextureDiffuse(), GetScene()->GetDummyTextureNormal() };
-    if (auto const texture = G::Game.Texture.Get(m_fileDiffuse))
-        textures[0] = (ID3D11ShaderResourceView*)texture->Texture->Handle.GetTexID();
-    if (auto const texture = G::Game.Texture.Get(m_fileNormal))
-        textures[1] = (ID3D11ShaderResourceView*)texture->Texture->Handle.GetTexID();
+    ID3D11ShaderResourceView* textures[]
+    {
+        m_textureDiffuse.GetShaderResourceView(GetScene()->GetDummyTextureWhite()),
+        m_textureNormal.GetShaderResourceView(GetScene()->GetDummyTextureNormal()),
+        m_colorShiftMasks.GetShaderResourceView(GetScene()->GetDummyTextureWhite()),
+    };
 
     uint32 stride = sizeof(Vertex);
     uint32 offset = 0;
@@ -52,16 +50,24 @@ void Mesh::Render()
     context->IASetVertexBuffers(0, 1, m_vertexBuffer.Ptr.GetAddressOf(), &stride, &offset);
     context->IASetIndexBuffer(m_indexBuffer.Ptr.Get(), DXGI_FORMAT_R16_UINT, 0);
     context->IASetPrimitiveTopology(D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-    context->PSSetShaderResources(0, 2, textures);
+    context->PSSetShaderResources(0, std::size(textures), textures);
 
     ObjectConstantBuffer buffer
     {
         .World = GetTransform().Transpose(),
+        .HasColorShift0 = m_colorShiftMasks && m_colorShifts.size() > 0,
+        .HasColorShift1 = m_colorShiftMasks && m_colorShifts.size() > 1,
+        .HasColorShift2 = m_colorShiftMasks && m_colorShifts.size() > 2,
+        .HasColorShift3 = m_colorShiftMasks && m_colorShifts.size() > 3,
         .HighlightObject = GetProperties().Highlighted || m_debugHighlightHovered,
+        .MaterialToken = m_materialToken,
     };
     for (auto const [index, bone] : m_bones | std::views::enumerate)
         if (bone)
             buffer.BoneTransforms[index] = (bone->GetInverseBindPose() * bone->GetHierarchicalTransform()).Transpose();
+    if (m_rigidTransform && m_bones.size() == 1)
+        buffer.World *= buffer.BoneTransforms[0];
+    std::ranges::copy_n(m_colorShifts.begin(), std::min(m_colorShifts.size(), buffer.ColorShifts.size()), buffer.ColorShifts.begin());
     m_constantBuffer.Update(buffer);
     context->VSSetConstantBuffers(2, 1, m_constantBuffer.Ptr.GetAddressOf());
     context->PSSetConstantBuffers(2, 1, m_constantBuffer.Ptr.GetAddressOf());
@@ -284,7 +290,7 @@ FVFInfo const* BuildLayout(FVFFlags fvfMask)
     return &cached;
 }
 
-void Mesh::LoadMesh(uint32 fvf, uint32 vertexCount, byte const* vertices, uint32 indexCount, byte const* indices, uint32 diffuseFileID, uint32 normalFileID)
+void Mesh::LoadMesh(uint32 fvf, uint32 vertexCount, byte const* vertices, uint32 indexCount, byte const* indices, Texture const& textureDiffuse, Texture const& textureNormal, Token64 materialToken)
 {
     m_fvf = BuildLayout((FVFFlags)fvf);
     //device->CreateInputLayout(info->Layout.data(), info->Layout.size(), shaderCode, shaderSize, &m_inputLayout);
@@ -325,13 +331,14 @@ void Mesh::LoadMesh(uint32 fvf, uint32 vertexCount, byte const* vertices, uint32
         vertices += m_fvf->Size;
     }
     m_indices.assign_range(std::span { (uint16*)indices, indexCount });
+    m_rigidTransform = m_fvf->Offset.BlendIndices < 0;
+    m_textureDiffuse = textureDiffuse;
+    m_textureNormal = textureNormal;
+    m_materialToken = materialToken;
+}
+void Mesh::Finalize()
+{
     BoundingBox::CreateFromPoints(m_boundingBox, m_vertices.size(), &m_vertices.data()->Position, sizeof(Vertex));
-    if (auto const file = G::Game.Archive.GetFileEntry(diffuseFileID))
-        diffuseFileID = file->GetBestVersion().ID;
-    m_fileDiffuse = diffuseFileID;
-    if (auto const file = G::Game.Archive.GetFileEntry(normalFileID))
-        normalFileID = file->GetBestVersion().ID;
-    m_fileNormal = normalFileID;
 
     CreateSelectionBuffers(m_boundingBox);
 
@@ -343,6 +350,12 @@ void Mesh::LoadMesh(uint32 fvf, uint32 vertexCount, byte const* vertices, uint32
 void Mesh::SetBones(std::vector<Bone const*>&& bones)
 {
     m_bones = std::move(bones);
+}
+
+void Mesh::SetColorShifts(std::span<Matrix const> colorShifts, Texture mask)
+{
+    m_colorShifts.assign_range(colorShifts);
+    m_colorShiftMasks = std::move(mask);
 }
 
 BoundingBox Mesh::GetBoundingBox() const
