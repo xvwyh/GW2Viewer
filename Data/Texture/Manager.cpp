@@ -3,6 +3,7 @@
 #include "dep/gw2browser/src/Readers/ImageReader.h"
 #include <concurrentqueue/blockingconcurrentqueue.h>
 #include <DirectXTex.h>
+#include <objbase.h>
 #include <png.h>
 
 module GW2Viewer.Data.Texture.Manager;
@@ -285,7 +286,8 @@ std::unique_ptr<Manager::BoxedImage> Manager::GetTextureRGBAImage(TextureEntry& 
             break;
         }
         case '\x89PNG':
-            //Format = "PNG";
+        case 'RIFF':
+            //Format = "PNG" / "WebP";
             if (FAILED(LoadFromWICMemory(data.data(), data.size(), WIC_FLAGS_NONE, &info, *image)))
                 return nullptr;
             break;
@@ -387,6 +389,7 @@ std::unique_ptr<Manager::BoxedImage> Manager::GetTextureRGBAImage(TextureEntry& 
 void Manager::LoadingThread()
 {
     Utils::Thread::SetName("Data::Texture::Manager::LoadingThread");
+    CoInitializeEx(nullptr, COINIT_MULTITHREADED);
     while (!m_loadingThreadExitRequested)
     {
         std::weak_ptr<TextureEntry> texturePtr;
@@ -417,6 +420,7 @@ void Manager::LoadingThread()
             texture->TextureLoadingState = loading ? TextureEntry::TextureLoadingStates::Loading : TextureEntry::TextureLoadingStates::Error;
         }
     }
+    CoUninitialize();
 }
 
 }
