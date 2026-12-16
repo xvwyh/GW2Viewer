@@ -93,8 +93,6 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int n
 {
     using namespace GW2Viewer;
 
-    //CoInitializeEx(nullptr, COINIT_MULTITHREADED);
-
     // Create application window
     WNDCLASSEX wc =
     {
@@ -169,8 +167,6 @@ int WinMain(HINSTANCE hInstance, HINSTANCE hPrevInstance, LPSTR lpCmdLine, int n
     G::Services::Graphics.Stop();
     DestroyWindow(hwnd);
     UnregisterClass(_T("GW2Viewer Window"), wc.hInstance);
-
-    //CoUninitialize();
 
     return 0;
 }
