@@ -22,7 +22,7 @@ struct Color
     float Lightness = 1.0f;
 
     Color(float brightness = 0.0f, float contrast = 1.0f, float hue = 0.0f, float saturation = 1.0f, float lightness = 1.0f) : Brightness(brightness), Contrast(contrast), Hue(hue), Saturation(saturation), Lightness(lightness) { UpdateColorShiftMatrix(); }
-    Color(Pack::Layout::Traversal::FieldIterator fields);
+    Color(Pack::Layout::Traversal::FieldIterator const& fields);
     Color(Content::ContentObject const& colorDef, uint32 materialType);
 
     void UpdateColorShiftMatrix();

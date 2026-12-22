@@ -372,7 +372,7 @@ void Composite::ApplyAsync()
     m_async.Run([this, applied = m_data](Utils::Async::Context context)
     {
         Texture scratchBase { 0x00000000 };
-        Texture scratchNormal = { 0xFFFF8080 };
+        Texture scratchNormal { 0xFFFF8080 };
         GeoFilesContainer geoFiles;
         CHECK_ASYNC;
         ApplyInternal(context, applied, scratchBase, scratchNormal, geoFiles);

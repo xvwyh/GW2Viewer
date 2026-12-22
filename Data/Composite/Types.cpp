@@ -4,7 +4,7 @@ import GW2Viewer.Data.Game;
 namespace GW2Viewer::Data::Composite
 {
 
-Color::Color(Pack::Layout::Traversal::FieldIterator fields)
+Color::Color(Pack::Layout::Traversal::FieldIterator const& fields)
 {
     Brightness = (byte)fields["brightness"] / 128.0f - 1.0f;
     Contrast   = (byte)fields["contrast"]   / 128.0f;
