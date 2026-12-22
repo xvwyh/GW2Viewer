@@ -9,6 +9,7 @@ export namespace GW2Viewer::UI::Controls
 template<typename T>
 struct FilteredComboBoxOptions
 {
+    std::string* Input = nullptr;
     float MaxHeight = (I::GetFontSize() + I::GetStyle().ItemSpacing.y) * 8 - I::GetStyle().ItemSpacing.y + I::GetStyle().FramePadding.x * 2;
     std::function<std::string(T const& value)> Formatter = [](T const& value) { return std::format("{}", value); };
     std::function<bool(T const& value, ImGuiTextFilter const& filter, FilteredComboBoxOptions const& options)> Filter = [](T const& value, ImGuiTextFilter const& filter, FilteredComboBoxOptions const& options)
@@ -31,10 +32,11 @@ bool FilteredComboBox(char const* label, T& currentValue, Range&& values, Filter
 
     static constexpr std::string_view name = "##FilteredComboBoxContents";
     auto const id = I::GetIDWithSeed(name.data(), name.data() + name.size(), I::GetID(label));
-    if (scoped::WithStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(I::GetStyle().FramePadding.x, I::GetStyle().FramePadding.x)))
-    if (scoped::Combo(label, options.Formatter(currentValue).c_str(), ImGuiComboFlags_HeightLargest))
-    if (scoped::OverrideID(id))
+
+    auto popup = [&]
     {
+        scoped::OverrideID(id);
+
         static ImGuiTextFilter filter;
         if (I::IsWindowAppearing())
         {
@@ -60,6 +62,51 @@ bool FilteredComboBox(char const* label, T& currentValue, Range&& values, Filter
                 }
             }
         }
+    };
+
+    if (scoped::WithStyleVar(ImGuiStyleVar_WindowPadding, ImVec2(I::GetStyle().FramePadding.x, I::GetStyle().FramePadding.x)))
+    if (options.Input)
+    {
+        auto const width = I::CalcItemWidth();
+        auto const cursor = I::GetCursorScreenPos();
+        I::SetNextItemWidth(std::max(FLT_MIN, width - I::GetFrameHeight()));
+        if (I::InputText("##FilteredComboBoxInput", options.Input) && (void*)options.Input != (void*)&currentValue)
+        {
+            result = true;
+            auto found = false;
+            for (auto const& value : values)
+            {
+                if (options.Formatter(value) == *options.Input)
+                {
+                    currentValue = value;
+                    found = true;
+                    break;
+                }
+            }
+            if (!found)
+                currentValue = { };
+        }
+        I::SameLine(0, 0);
+        auto const pressed = I::Button("##FilteredComboBoxButton", I::GetFrameSquare());
+        I::RenderArrow(I::GetWindowDrawList(), I::LastRect().GetTL() + ImVec2(0, I::GetStyle().FramePadding.y), I::GetColorU32(ImGuiCol_Text), ImGuiDir_Down, 1.0f);
+        auto const popup_id = ImHashStr("##ComboPopup", 0, I::GetID(label));
+        auto popup_open = I::IsPopupOpen(popup_id, ImGuiPopupFlags_None);
+        if (pressed && !popup_open)
+        {
+            I::OpenPopupEx(popup_id, ImGuiPopupFlags_None);
+            popup_open = true;
+        }
+
+        if (popup_open && I::BeginComboPopup(popup_id, { cursor, I::LastRect().GetBR() }, ImGuiComboFlags_HeightLargest))
+        {
+            popup();
+            I::EndCombo();
+        }
+    }
+    else
+    {
+        if (scoped::Combo(label, options.Formatter(currentValue).c_str(), ImGuiComboFlags_HeightLargest))
+            popup();
     }
 
     return result;

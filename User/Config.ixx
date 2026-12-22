@@ -5,6 +5,8 @@ export module GW2Viewer.User.Config;
 import GW2Viewer.Common;
 import GW2Viewer.Common.GUID;
 import GW2Viewer.Common.Time;
+import GW2Viewer.Common.Token64;
+import GW2Viewer.Data.Composite.Const;
 import GW2Viewer.Data.Content;
 import GW2Viewer.User.ConfigBase;
 import std;
@@ -81,6 +83,7 @@ struct Config : ConfigBase<Config>
                     Playable,
                     ImportFashion,
                     ImportArmorDisplay,
+                    LoadPreset,
                 };
                 Defaults Default = Defaults::Playable;
                 Race DefaultPlayableRace = Race::Human;
@@ -89,8 +92,84 @@ struct Config : ConfigBase<Config>
                 Sex DefaultImportFashionSex = Sex::Male;
                 std::string DefaultImportFashionDataLink;
                 std::string DefaultImportArmorDisplay;
+                std::string DefaultLoadPresetName;
                 bool ApplyOnSelect = false;
                 bool BoneScalingTranslateRotate = false;
+
+                struct Preset
+                {
+                    struct Color
+                    {
+                        float Brightness = 0.0f;
+                        float Contrast = 1.0f;
+                        float Hue = 0.0f;
+                        float Saturation = 1.0f;
+                        float Lightness = 1.0f;
+
+                        NLOHMANN_DEFINE_TYPE_ORDERED_INTRUSIVE_WITH_DEFAULT(Color
+                            , Brightness
+                            , Contrast
+                            , Hue
+                            , Saturation
+                            , Lightness
+                        )
+
+                        bool operator==(Color const&) const = default;
+                    };
+                    struct ComponentColor
+                    {
+                        uint32 ColorDefDataID = 0;
+                        Color Color;
+
+                        NLOHMANN_DEFINE_TYPE_ORDERED_INTRUSIVE_WITH_DEFAULT_OMITTED(ComponentColor
+                            , ColorDefDataID
+                            , Color
+                        )
+
+                        bool operator==(ComponentColor const&) const = default;
+                    };
+                    struct Component
+                    {
+                        Token64 CompositeToken;
+                        uint32 ItemDefDataID = 0;
+                        uint32 SkinDefDataID = 0;
+                        std::array<ComponentColor, 4> Colors;
+
+                        NLOHMANN_DEFINE_TYPE_ORDERED_INTRUSIVE_WITH_DEFAULT_OMITTED(Component
+                            , CompositeToken
+                            , ItemDefDataID
+                            , SkinDefDataID
+                            , Colors
+                        )
+
+                        bool operator==(Component const&) const = default;
+                    };
+
+                    Token64 RaceToken;
+                    std::wstring BoneScale;
+                    float Scale = 1.0f;
+                    uint32 SkinStyle;
+                    uint32 SkinPattern;
+                    std::array<ComponentColor, 1> SkinColor;
+                    std::array<ComponentColor, 1> SkinPatternColor;
+                    std::array<ComponentColor, 1> EyeColor;
+                    std::array<ComponentColor, 2> HairColor;
+                    std::map<Data::Composite::ComponentType, Component> Components;
+
+                    NLOHMANN_DEFINE_TYPE_ORDERED_INTRUSIVE_WITH_DEFAULT_OMITTED(Preset
+                        , RaceToken
+                        , BoneScale
+                        , Scale
+                        , SkinStyle
+                        , SkinPattern
+                        , SkinColor
+                        , SkinPatternColor
+                        , EyeColor
+                        , HairColor
+                        , Components
+                    )
+                };
+                std::map<std::string, Preset> Presets;
 
                 NLOHMANN_DEFINE_TYPE_ORDERED_INTRUSIVE_WITH_DEFAULT(CompositeViewer
                     , Default
@@ -100,8 +179,11 @@ struct Config : ConfigBase<Config>
                     , DefaultImportFashionSex
                     , DefaultImportFashionDataLink
                     , DefaultImportArmorDisplay
+                    , DefaultLoadPresetName
                     , ApplyOnSelect
                     , BoneScalingTranslateRotate
+
+                    , Presets
                 )
             } CompositeViewer;
 

@@ -126,6 +126,13 @@ struct CompositeViewer : ViewerWithHistory<CompositeViewer, Data::Composite::Dis
     } Export;
     void UpdateExport();
 
+    struct
+    {
+        std::string Name;
+    } Preset;
+    void LoadPreset(User::Config::UI::Viewers::CompositeViewer::Preset const& preset, bool appearance, bool armor);
+    void SavePreset(User::Config::UI::Viewers::CompositeViewer::Preset& preset) const;
+
     template<typename T>
     struct ComponentPopupTab
     {

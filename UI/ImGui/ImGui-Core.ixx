@@ -713,6 +713,9 @@ using ::ImGuiTableDrawChannelIdx;
 
 using ::GImGui;
 
+using ::ImHashData;
+using ::ImHashStr;
+using ::ImAlphaBlendColors;
 using ::ImPow;
 using ::ImLog;
 using ::ImAbs;

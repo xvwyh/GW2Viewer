@@ -12,6 +12,7 @@ import GW2Viewer.UI.ImGui;
 import GW2Viewer.UI.Notifications;
 import GW2Viewer.UI.Windows.Settings;
 import GW2Viewer.Utils;
+import GW2Viewer.Utils.Container;
 import GW2Viewer.Utils.Encoding;
 import GW2Viewer.Utils.Enum;
 import GW2Viewer.Utils.Math;
@@ -38,70 +39,40 @@ inline static auto& SettingsSection = G::Windows::Settings.AddSection({
         if (scoped::Indent(I::GetFrameHeight() + I::GetStyle().ItemInnerSpacing.x))
         if (scoped::Disabled(Config.Default != Defaults::Playable))
         {
-            if (scoped::Group())
-            {
-                I::AlignTextToFramePadding();
-                if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, 0))
-                    I::TextColored({ 1, 1, 1, 0.5f }, "Race");
-                I::SetNextItemWidth(80);
-                Controls::FilteredComboBox("##DefaultPlayableRace", Config.DefaultPlayableRace, std::array { Race::Asura, Race::Charr, Race::Human, Race::Norn, Race::Sylvari });
-            }
+            I::SetNextItemWidth(80);
+            Controls::FilteredComboBox("##DefaultPlayableRace", Config.DefaultPlayableRace, std::array { Race::Asura, Race::Charr, Race::Human, Race::Norn, Race::Sylvari });
             I::SameLine();
-            if (scoped::Group())
-            {
-                I::AlignTextToFramePadding();
-                if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, 0))
-                    I::TextColored({ 1, 1, 1, 0.5f }, "Sex");
-                I::SetNextItemWidth(80);
-                Controls::FilteredComboBox("##DefaultPlayableSex", Config.DefaultPlayableSex, std::array { Sex::Male, Sex::Female });
-            }
+            I::SetNextItemWidth(80);
+            Controls::FilteredComboBox("##DefaultPlayableSex", Config.DefaultPlayableSex, std::array { Sex::Male, Sex::Female });
         }
         I::RadioButton("Import Fashion Gear DataLink", (int*)&Config.Default, (int)Defaults::ImportFashion);
         if (scoped::Indent(I::GetFrameHeight() + I::GetStyle().ItemInnerSpacing.x))
         if (scoped::Disabled(Config.Default != Defaults::ImportFashion))
         {
-            if (scoped::Group())
-            {
-                I::AlignTextToFramePadding();
-                if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, 0))
-                    I::TextColored({ 1, 1, 1, 0.5f }, "Race");
-                I::SetNextItemWidth(80);
-                Controls::FilteredComboBox("##DefaultImportFashionRace", Config.DefaultImportFashionRace, std::array { Race::Asura, Race::Charr, Race::Human, Race::Norn, Race::Sylvari });
-            }
+            I::SetNextItemWidth(80);
+            Controls::FilteredComboBox("##DefaultImportFashionRace", Config.DefaultImportFashionRace, std::array { Race::Asura, Race::Charr, Race::Human, Race::Norn, Race::Sylvari });
             I::SameLine();
-            if (scoped::Group())
-            {
-                I::AlignTextToFramePadding();
-                if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, 0))
-                    I::TextColored({ 1, 1, 1, 0.5f }, "Sex");
-                I::SetNextItemWidth(80);
-                Controls::FilteredComboBox("##DefaultImportFashionSex", Config.DefaultImportFashionSex, std::array { Sex::Male, Sex::Female });
-            }
+            I::SetNextItemWidth(80);
+            Controls::FilteredComboBox("##DefaultImportFashionSex", Config.DefaultImportFashionSex, std::array { Sex::Male, Sex::Female });
             I::SameLine();
-            if (scoped::Group())
-            {
-                I::AlignTextToFramePadding();
-                if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, 0))
-                    I::TextColored({ 1, 1, 1, 0.5f }, "Fashion Gear DataLink");
-                I::SetNextItemWidth(-FLT_MIN);
-                if (scoped::WithColorVar(ImGuiCol_Text, G::Services::DataLink.ParseFashionGear(Config.DefaultImportFashionDataLink) ? I::GetColorU32(ImGuiCol_Text) : 0xFF0000FF))
-                    I::InputTextWithHint("##DefaultImportFashionDataLink", "[&AAA]", &Config.DefaultImportFashionDataLink);
-            }
+            I::SetNextItemWidth(-FLT_MIN);
+            if (scoped::WithColorVar(ImGuiCol_Text, G::Services::DataLink.ParseFashionGear(Config.DefaultImportFashionDataLink) ? I::GetColorU32(ImGuiCol_Text) : 0xFF0000FF))
+                I::InputTextWithHint("##DefaultImportFashionDataLink", "[&AAA]", &Config.DefaultImportFashionDataLink);
         }
         I::RadioButton("Import Homestead Armor Display Case Payload", (int*)&Config.Default, (int)Defaults::ImportArmorDisplay);
         if (scoped::Indent(I::GetFrameHeight() + I::GetStyle().ItemInnerSpacing.x))
         if (scoped::Disabled(Config.Default != Defaults::ImportArmorDisplay))
         {
-            if (scoped::Group())
-            {
-                I::TableNextColumn();
-                I::AlignTextToFramePadding();
-                if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, 0))
-                    I::TextColored({ 1, 1, 1, 0.5f }, "Armor Display Payload");
-                I::SetNextItemWidth(-FLT_MIN);
-                if (scoped::WithColorVar(ImGuiCol_Text, G::Services::Decorations.ParseArmorDisplay(1, Config.DefaultImportArmorDisplay) ? I::GetColorU32(ImGuiCol_Text) : 0xFF0000FF))
-                    I::InputTextWithHint("##DefaultImportArmorDisplay", "AAA;AAA;AAA;pose", &Config.DefaultImportArmorDisplay);
-            }
+            I::SetNextItemWidth(-FLT_MIN);
+            if (scoped::WithColorVar(ImGuiCol_Text, G::Services::Decorations.ParseArmorDisplay(1, Config.DefaultImportArmorDisplay) ? I::GetColorU32(ImGuiCol_Text) : 0xFF0000FF))
+                I::InputTextWithHint("##DefaultImportArmorDisplay", "AAA;AAA;AAA;pose", &Config.DefaultImportArmorDisplay);
+        }
+        I::RadioButton("Load Saved Preset", (int*)&Config.Default, (int)Defaults::LoadPreset);
+        if (scoped::Indent(I::GetFrameHeight() + I::GetStyle().ItemInnerSpacing.x))
+        if (scoped::Disabled(Config.Default != Defaults::LoadPreset))
+        {
+            I::SetNextItemWidth(-FLT_MIN);
+            Controls::FilteredComboBox("##Presets", Config.DefaultLoadPresetName, Config.Presets | std::views::keys);
         }
         I::Separator();
         I::Checkbox("Apply components and colors immediately on selection", &Config.ApplyOnSelect);
@@ -435,6 +406,65 @@ void CompositeViewer::Draw()
                     }
                 }
             }
+            if (scoped::TabItem("Preset"))
+            {
+                I::PopStyleVar();
+
+                if (scoped::Child("Container", { }, ImGuiChildFlags_Borders | ImGuiChildFlags_FrameStyle | ImGuiChildFlags_AutoResizeY))
+                {
+                    auto preset = Utils::Container::Find(Config.Presets, Preset.Name);
+
+                    auto const oldItemSpacingY = I::GetStyle().ItemSpacing.y;
+                    if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, 0))
+                    if (scoped::TableDockRight("Preset"))
+                    if (scoped::WithStyleVarY(ImGuiStyleVar_ItemSpacing, oldItemSpacingY))
+                    {
+                        I::TableNextColumn();
+                        I::SetNextItemWidth(-FLT_MIN);
+                        Controls::FilteredComboBox("##Presets", Preset.Name, Config.Presets | std::views::keys, {
+                            .Input = &Preset.Name,
+                        });
+
+                        preset = Utils::Container::Find(Config.Presets, Preset.Name);
+
+                        I::TableNextColumn();
+                        I::SameLine();
+                        if (scoped::Disabled(Preset.Name.empty()))
+                        if (I::Button(preset ? "<c=#F80>" ICON_FA_FLOPPY_DISK " Save</c>" : ICON_FA_FLOPPY_DISK " Save"))
+                            SavePreset(Config.Presets[Preset.Name]);
+                        if (preset)
+                            I::SetItemTooltip("Will overwrite existing preset!");
+
+                        I::SameLine();
+                        if (scoped::Disabled(!preset))
+                        if (I::Button(ICON_FA_TRASH))
+                        {
+                            if (Config.DefaultLoadPresetName == Preset.Name)
+                                Config.DefaultLoadPresetName.clear();
+                            Config.Presets.erase(Preset.Name);
+                            Preset.Name.clear();
+                            preset = nullptr;
+                        }
+                        I::SetItemTooltip("Delete the saved preset");
+                    }
+
+                    if (scoped::Disabled(!preset))
+                    if (I::Button(ICON_FA_FOLDER_OPEN " Load"))
+                        LoadPreset(*preset, true, true);
+
+                    I::SameLine();
+                    if (scoped::Disabled(!preset))
+                    if (I::Button(ICON_FA_USER " Appearance Only"))
+                        LoadPreset(*preset, true, false);
+
+                    I::SameLine();
+                    if (scoped::Disabled(!preset))
+                    if (I::Button(ICON_FA_SHIRT " Armor Only"))
+                        LoadPreset(*preset, false, true);
+                }
+            }
+
+            I::TabItemSpacing("SettingsPadding", ImGuiTabItemFlags_Trailing, I::GetFrameHeight());
         }
 
         if (I::Checkbox("Cinematic Quality", &Cinematic))
@@ -827,7 +857,16 @@ void CompositeViewer::Clear(bool initDefault, bool initHead)
             case Defaults::ImportArmorDisplay:
                 ImportArmorDisplay(Config.DefaultImportArmorDisplay);
                 break;
+            case Defaults::LoadPreset:
+                if (auto const preset = Utils::Container::Find(Config.Presets, Config.DefaultLoadPresetName))
+                {
+                    Preset.Name = Config.DefaultLoadPresetName;
+                    LoadPreset(*preset, true, true);
+                }
+                break;
         }
+        if (!Composite.GetRaceData())
+            Composite.SetRaceSex({ }, { });
     }
 
     if (initHead)
@@ -1478,6 +1517,110 @@ void CompositeViewer::UpdateExport()
 
     Export.Fashion.Output = G::Services::DataLink.Make(fashion);
     Export.ArmorDisplay.Output = G::Services::Decorations.Make(armorDisplay);
+}
+
+void CompositeViewer::LoadPreset(User::Config::UI::Viewers::CompositeViewer::Preset const& preset, bool appearance, bool armor)
+{
+    CharCreateLoadout = nullptr;
+    Variant = nullptr;
+
+    if (appearance)
+    {
+        RaceData = &G::Game.Composite.GetRaceSexData(preset.RaceToken);
+        RecreateComposite();
+
+        BoneScale = nullptr;
+        if (!preset.BoneScale.empty())
+        {
+            if (preset.BoneScale.starts_with('#'))
+                BoneScale = &G::Game.Composite.GetBoneScale(Utils::Scan::Single<uint32>(preset.BoneScale.substr(1), 0));
+            else if (auto const itr = std::ranges::find(Composite.GetRaceData().BoneScales, preset.BoneScale, &Data::Composite::BoneScale::Name); itr != Composite.GetRaceData().BoneScales.end())
+                BoneScale = &*itr;
+        }
+        Scale = preset.Scale;
+        SkinStyle = preset.SkinStyle;
+        SkinPattern = preset.SkinPattern;
+    }
+
+    auto setColor = [](Component& component, std::span<User::Config::UI::Viewers::CompositeViewer::Preset::ComponentColor const> preset, Data::Composite::FileData const* fileData = nullptr)
+    {
+        for (auto&& [channel, componentColor, presetColor] : std::views::zip(std::views::iota(0), component.Colors.Channels, preset))
+        {
+            if (presetColor.ColorDefDataID)
+                componentColor = { presetColor.ColorDefDataID, fileData ? fileData->GetColorChannelMaterialType(channel) : 1 };
+            else
+                componentColor = Data::Composite::Color { presetColor.Color.Brightness, presetColor.Color.Contrast, presetColor.Color.Hue, presetColor.Color.Saturation, presetColor.Color.Lightness };
+        }
+    };
+    if (appearance)
+    {
+        setColor(SkinColor, preset.SkinColor);
+        setColor(SkinPatternColor, preset.SkinPatternColor);
+        setColor(EyeColor, preset.EyeColor);
+        setColor(HairColor, preset.HairColor);
+    }
+
+    auto setComponent = [this, &setColor](Component& component, User::Config::UI::Viewers::CompositeViewer::Preset::Component const& preset)
+    {
+        component.CompositeToken = preset.CompositeToken;
+        component.ItemDef = G::Game.Content.GetByDataID(Content::ItemDef, preset.ItemDefDataID);
+        component.SkinDef = G::Game.Content.GetByDataID(Content::SkinDef, preset.SkinDefDataID);
+        setColor(component, preset.Colors, Composite.GetRaceData().GetFileData(component.CompositeToken));
+    };
+    if (armor)
+        for (auto const type : magic_enum::enum_values<Data::Composite::ComponentType>())
+            if (type >= Data::Composite::ComponentType::ItemBoots)
+                Components[type] = { };
+    for (auto const& [type, component] : preset.Components)
+        if (component.CompositeToken)
+            if (type >= Data::Composite::ComponentType::ItemBoots ? armor : appearance)
+                setComponent(Components[type], component);
+
+    UpdateComposite();
+}
+void CompositeViewer::SavePreset(User::Config::UI::Viewers::CompositeViewer::Preset& preset) const
+{
+    preset = { };
+    preset.RaceToken = Composite.GetRaceToken();
+
+    if (BoneScale)
+        preset.BoneScale = BoneScale->Name.empty() ? std::format(L"#{}", BoneScale->GetArrayIndex()) : BoneScale->Name;
+    preset.Scale = Scale;
+    preset.SkinStyle = SkinStyle;
+    preset.SkinPattern = SkinPattern;
+
+    auto setColor = [](Component const& component, std::span<User::Config::UI::Viewers::CompositeViewer::Preset::ComponentColor> preset)
+    {
+        for (auto&& [componentColor, presetColor] : std::views::zip(component.Colors.Channels, preset))
+        {
+            if (componentColor.ColorDefDataID)
+                presetColor.ColorDefDataID = componentColor.ColorDefDataID;
+            else
+            {
+                presetColor.Color.Brightness = componentColor.Color.Brightness;
+                presetColor.Color.Contrast   = componentColor.Color.Contrast;
+                presetColor.Color.Hue        = componentColor.Color.Hue;
+                presetColor.Color.Saturation = componentColor.Color.Saturation;
+                presetColor.Color.Lightness  = componentColor.Color.Lightness;
+            }
+        }
+    };
+    setColor(SkinColor, preset.SkinColor);
+    setColor(SkinPatternColor, preset.SkinPatternColor);
+    setColor(EyeColor, preset.EyeColor);
+    setColor(HairColor, preset.HairColor);
+
+    auto setComponent = [&setColor](Component const& component, User::Config::UI::Viewers::CompositeViewer::Preset::Component& preset)
+    {
+        preset.CompositeToken = component.CompositeToken;
+        preset.ItemDefDataID = component.ItemDef ? *component.ItemDef->GetDataID() : 0;
+        preset.SkinDefDataID = component.SkinDef ? *component.SkinDef->GetDataID() : 0;
+        setColor(component, preset.Colors);
+    };
+    for (auto const type : magic_enum::enum_values<Data::Composite::ComponentType>())
+        if (type >= Data::Composite::ComponentType::HeadBeard || !Composite.GetSkinStyleCount())
+            if (auto const& component = Components[type]; component.CompositeToken)
+                setComponent(component, preset.Components[type]);
 }
 
 void CompositeViewer::OpenComponentPopup(Component& component, ImVec2 pos, std::optional<Data::Composite::ComponentType> filterType)

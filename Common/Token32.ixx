@@ -1,8 +1,14 @@
+module;
+#include "Utils/Scan.h"
+
 export module GW2Viewer.Common.Token32;
 import GW2Viewer.Common;
+import GW2Viewer.Common.JSON;
+import GW2Viewer.Utils.ConstString;
 import std;
 import <cctype>;
 import <boost/container/small_vector.hpp>;
+#include "Macros.h"
 
 export namespace GW2Viewer { class Token32; }
 template<> struct std::hash<GW2Viewer::Token32>;
@@ -17,6 +23,10 @@ public:
     Token32(uint32 data) : m_data(data) { }
     Token32(std::string_view string) : Token32(FromString(string)) { }
     Token32(char const* string) : Token32(std::string_view(string)) { }
+    Token32(Token32 const&) = default;
+    Token32(Token32&&) = default;
+    Token32& operator=(Token32 const&) = default;
+    Token32& operator=(Token32&&) = default;
 
     [[nodiscard]] auto GetSingleString() const
     {
@@ -105,6 +115,30 @@ public:
     friend struct std::hash<Token32>;
 };
 
+template<class CharT>
+struct std::formatter<GW2Viewer::Token32, CharT>
+{
+    constexpr auto parse(auto& ctx) { return ctx.begin(); }
+    auto format(GW2Viewer::Token32 const& token, auto& ctx) const
+    {
+        return std::format_to(ctx.out(), "{}", token.GetString().data());
+    }
+};
+
+template<>
+struct scn::scanner<GW2Viewer::Token32> : empty_parser
+{
+    template<typename Context>
+    error scan(GW2Viewer::Token32& token, Context& ctx)
+    {
+        std::basic_string<typename Context::char_type> str;
+        static constexpr GW2Viewer::ConstString format = "{}";
+        auto result = scan_usertype(ctx, format.get<typename Context::char_type>(), str);
+        token = str.c_str();
+        return result;
+    }
+};
+
 template<>
 struct std::hash<GW2Viewer::Token32>
 {
@@ -113,3 +147,5 @@ struct std::hash<GW2Viewer::Token32>
         return std::hash<decltype(token.m_data)>()(token.m_data);
     }
 };
+
+SERIALIZE_AS_STRING(GW2Viewer::Token32)
