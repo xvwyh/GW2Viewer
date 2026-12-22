@@ -480,7 +480,53 @@ void CompositeViewer::Draw()
             UpdateSkeleton();
 
         ImVec2 popupPos;
-        auto colorButton = [this, onExportTab, &popupPos](std::wstring_view colorPaletteFullName, Component& component, uint32 channel = 0)
+        auto colorButtonDragDrop = [this](Component& component, uint32 channel, Data::Content::ContentObject const& colorPaletteDef, uint32 materialType = 1)
+        {
+            auto& componentColor = component.Colors.Channels[channel];
+            static constexpr auto payloadType = "CompositeComponentColor";
+            if (scoped::DragDropSource(ImGuiDragDropFlags_None))
+            {
+                ImGui::SetDragDropPayload(payloadType, &componentColor, sizeof(Data::Composite::Composite::ComponentColor));
+
+                I::AlignTextToFramePadding();
+                DrawColorRect("##Color", colorPaletteDef, componentColor.Color);
+                I::SameLine();
+                I::TextUnformatted(componentColor.ColorDefDataID ? Utils::Encoding::ToUTF8(Data::Text::FormatStringEmpty(G::Game.Content.GetByDataID(Content::ColorDef, componentColor.ColorDefDataID)->GetDisplayName(Data::Content::QueryPurpose::FieldOnly))).c_str() : "Custom");
+            }
+            if (scoped::DragDropTarget())
+            {
+                if (auto const payload = ImGui::AcceptDragDropPayload(payloadType, ImGuiDragDropFlags_AcceptBeforeDelivery); payload && payload->DataSize == sizeof(Data::Composite::Composite::ComponentColor))
+                {
+                    auto color = *(Data::Composite::Composite::ComponentColor const*)payload->Data;
+                    if (color.ColorDefDataID)
+                        color = { color.ColorDefDataID, materialType };
+
+                    if (payload->IsDelivery())
+                    {
+                        componentColor = color;
+                        UpdateComposite();
+                    }
+                    else if (payload->IsPreview())
+                    {
+                        if (!PreviewColorsDragDrop || PreviewColorsDragDrop->first.first == &component && PreviewColorsDragDrop->first.second == channel && PreviewColorsDragDrop->second.Channels[channel] != color)
+                        {
+                            PreviewColorsDragDrop = { { &component, channel }, component.Colors };
+                            PreviewColorsDragDrop->second.Channels[channel] = color;
+                            UpdateComposite();
+                        }
+                    }
+                }
+            }
+            else
+            {
+                if (PreviewColorsDragDrop && PreviewColorsDragDrop->first.first == &component && PreviewColorsDragDrop->first.second == channel)
+                {
+                    PreviewColorsDragDrop.reset();
+                    UpdateComposite();
+                }
+            }
+        };
+        auto colorButton = [this, onExportTab, &popupPos, &colorButtonDragDrop](std::wstring_view colorPaletteFullName, Component& component, uint32 channel = 0)
         {
             if (scoped::WithID(&component))
             if (scoped::WithID(channel))
@@ -492,6 +538,9 @@ void CompositeViewer::Draw()
                     auto const open = DrawColorButton(editingThisColor ? ICON_FA_PENCIL "##Color" : colorNotExported ? ICON_FA_XMARK "##Color" : "##Color", *colorPaletteDefs->front(), component.Colors.Channels[channel].Color, false, colorNotExported);
                     if (&component == &SkinColor || &component == &SkinPatternColor)
                         popupPos = I::LastRect().GetBL();
+                    colorButtonDragDrop(component, channel, *colorPaletteDefs->front());
+                    I::SetItemTooltip("%s\n<c=#4>Drag to copy</c>",
+                        component.Colors.Channels[channel].ColorDefDataID ? Utils::Encoding::ToUTF8(Data::Text::FormatStringEmpty(G::Game.Content.GetByDataID(Content::ColorDef, component.Colors.Channels[channel].ColorDefDataID)->GetDisplayName(Data::Content::QueryPurpose::FieldOnly))).c_str() : "Custom");
                     if (open)
                         OpenColorPopup(component, channel, *colorPaletteDefs->front(), popupPos);
                     if (colorNotExported)
@@ -584,7 +633,6 @@ void CompositeViewer::Draw()
         }
 
         if (scoped::WithStyleVar(ImGuiStyleVar_CellPadding, ImVec2(2, 0)))
-        if (scoped::WithStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2()))
         if (scoped::Table("##List", 4, ImGuiTableFlags_NoSavedSettings, { -FLT_MIN, 0 }))
         {
             I::TableSetupColumn("Component", ImGuiTableColumnFlags_WidthFixed);
@@ -606,7 +654,7 @@ void CompositeViewer::Draw()
                 auto const componentNotExported = onExportTab && !component.SkinDef;
 
                 I::TableNextColumn();
-                if (I::Selectable("##Component", false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap, { 0, I::GetFrameHeight() }))
+                if (I::Selectable("##Component", false, ImGuiSelectableFlags_SpanAllColumns | ImGuiSelectableFlags_AllowOverlap | ImGuiSelectableFlags_NoPadWithHalfSpacing, { 0, I::GetFrameHeight() }))
                     OpenComponentPopup(component, I::LastRect().GetBL(), type);
                 popupPos = I::LastRect().GetBL();
                 I::SameLine(0, 0);
@@ -660,7 +708,8 @@ void CompositeViewer::Draw()
                                 auto const colorNotExported = onExportTab && !component.Colors.Channels[channel].ColorDefDataID;
                                 if (DrawColorButton(editingThisColor ? ICON_FA_PENCIL "##Color" : colorNotExported ? ICON_FA_XMARK "##Color" : "##Color", *dyes, component.Colors.Channels[channel].Color, false, colorNotExported))
                                     OpenColorPopup(component, channel, *dyes, popupPos);
-                                I::SetItemTooltip("%s\n<c=#8>Slot Material:</c> %s",
+                                colorButtonDragDrop(component, channel, *dyes, fileData->GetColorChannelMaterialType(channel));
+                                I::SetItemTooltip("%s\n<c=#8>Slot Material:</c> %s\n<c=#4>Drag to copy</c>",
                                     component.Colors.Channels[channel].ColorDefDataID ? Utils::Encoding::ToUTF8(Data::Text::FormatStringEmpty(G::Game.Content.GetByDataID(Content::ColorDef, component.Colors.Channels[channel].ColorDefDataID)->GetDisplayName(Data::Content::QueryPurpose::FieldOnly))).c_str() : "Custom",
                                     Data::Content::TypeInfo::FindEnumName("MaterialType", fileData->GetColorChannelMaterialType(channel)).value_or("???").data());
                                 if (colorNotExported)
@@ -1120,6 +1169,8 @@ Data::Composite::Composite::ComponentColors const& CompositeViewer::GetDisplayed
 {
     if (PreviewColors && PreviewColors->first == &component)
         return PreviewColors->second;
+    if (PreviewColorsDragDrop && PreviewColorsDragDrop->first.first == &component)
+        return PreviewColorsDragDrop->second;
     return component.Colors;
 }
 

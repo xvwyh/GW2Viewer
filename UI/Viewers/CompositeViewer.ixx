@@ -58,6 +58,7 @@ struct CompositeViewer : ViewerWithHistory<CompositeViewer, Data::Composite::Dis
 
     std::optional<std::pair<Component*, Token64>> PreviewComponent;
     std::optional<std::pair<Component*, Data::Composite::Composite::ComponentColors>> PreviewColors;
+    std::optional<std::pair<std::pair<Component*, uint32>, Data::Composite::Composite::ComponentColors>> PreviewColorsDragDrop;
 
     Data::Composite::Composite Composite;
     bool Created = false;
