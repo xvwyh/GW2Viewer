@@ -133,7 +133,7 @@ struct TypeInfo
         friend void to_json(ordered_json& json, StructLayout const& self);
         friend void from_json(ordered_json const& json, StructLayout& self);
 
-        bool operator==(StructLayout const& other) const { return Symbols == other.Symbols; }
+        bool operator==(StructLayout const& other) const;
     };
     struct LayoutFrame
     {
