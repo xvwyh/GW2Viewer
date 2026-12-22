@@ -151,7 +151,17 @@ struct nlohmann::adl_serializer<std::map<K, V>>
     static void from_json(auto const& j, std::map<K, V>& map)
     {
         for (auto const& [k, v] : j.items())
-            map.emplace(scn::scan_value<K>(k).value(), v.template get<V>());
+        {
+            K key;
+            auto const result = [&k, &key]
+            {
+                if constexpr (std::is_base_of_v<scn::detail::string_scanner, scn::scanner<K>>)
+                    return scn::scan(k, "{:[:all:]}", key);
+                return scn::scan(k, "{}", key);
+            }();
+            if (result)
+                map.emplace(key, v.template get<V>());
+        }
     }
 };
 
