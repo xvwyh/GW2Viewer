@@ -130,12 +130,14 @@ void CompositeViewer::Update()
         // But it would require a bit too much work to improve the model viewer capabilities, so this will do for now.
         bool const restore = Model.Scene.get();
         Vector3 light, target;
+        ImVec4 background;
         float radius = 10;
         Radians yaw, pitch, roll;
         bool alphaTest;
         if (restore)
         {
             light = Model.Scene->GetLightDirection();
+            background = Model.Scene->GetBackgroundColor();
             alphaTest = Model.Scene->GetBasicMaterial().GetAlphaTestTransparency();
             target = Model.GetCamera()->GetTarget();
             radius = Model.GetCamera()->GetRadius();
@@ -175,6 +177,7 @@ void CompositeViewer::Update()
             if (restore)
             {
                 Model.Scene->SetLightDirection(light);
+                Model.Scene->SetBackgroundColor(background);
                 Model.Scene->GetBasicMaterial().SetAlphaTestTransparency(alphaTest);
                 Model.GetCamera()->SetTarget(target);
                 Model.GetCamera()->SetRadius(radius);

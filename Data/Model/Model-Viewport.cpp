@@ -39,7 +39,7 @@ void Viewport::Render()
         return;
 
     m_renderTexture.Bind();
-    m_renderTexture.Clear({ 0.1f, 0.1f, 0.15f, 1.0f });
+    m_renderTexture.Clear(m_scene->GetBackgroundColor());
 
     ViewportConstantBuffer buffer
     {

@@ -11,8 +11,11 @@ import GW2Viewer.Common.Time;
 namespace GW2Viewer::Data::Model
 {
 
-Scene::Scene(Scene* scene, std::string_view name): SceneObject(scene, name)
+Scene::Scene(Scene* scene, std::string_view name) : SceneObject(scene, name)
 {
+    m_backgroundColor = { 0.1f, 0.1f, 0.15f, 1.0f };
+    m_lightDirection = { std::cos(DirectX::XM_PIDIV4), std::sin(DirectX::XM_PIDIV4), 1.0f };
+    m_lightAutoRotate = false;
     (m_basicMaterial = std::make_unique<Material>(this))->CreateBasic();
     (m_debugShapesMaterial = std::make_unique<Material>(this))->CreateDebugShapes();
 
@@ -77,6 +80,7 @@ void Scene::Debug()
         I::Checkbox("Auto Rotate", &m_lightAutoRotate);
         I::SetNextItemWidth(50);
         I::DragFloat("Vertical", &m_lightDirection.z, 0.01f);
+        I::ColorEdit4("Background", &m_backgroundColor.x, ImGuiColorEditFlags_AlphaBar | ImGuiColorEditFlags_AlphaPreviewHalf);
     }
 
     if (scoped::CollapsingHeader("Material"))

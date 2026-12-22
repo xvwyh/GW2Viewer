@@ -24,6 +24,9 @@ struct Scene : SceneObject
     BoundingBox GetBoundingBox() const override;
     bool HitTest(HitTestContext& context) const override;
 
+    auto GetBackgroundColor() const { return m_backgroundColor; }
+    auto SetBackgroundColor(ImVec4 value) { m_backgroundColor = value; }
+
     auto GetLightDirection() const { return m_lightDirection; }
     void SetLightDirection(Vector3 value) { m_lightDirection = value; }
 
@@ -37,8 +40,9 @@ struct Scene : SceneObject
     auto GetDummyTextureNormal() const { return m_dummyTextureNormal.Get(); }
 
 private:
-    Vector3 m_lightDirection = { std::cos(DirectX::XM_PIDIV4), std::sin(DirectX::XM_PIDIV4), 1 };
-    bool m_lightAutoRotate = false;
+    ImVec4 m_backgroundColor;
+    Vector3 m_lightDirection;
+    bool m_lightAutoRotate;
 
     std::unique_ptr<Material> m_basicMaterial;
     std::unique_ptr<Material> m_debugShapesMaterial;
